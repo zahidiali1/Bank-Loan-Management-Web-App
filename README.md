@@ -37,6 +37,67 @@ frontend/   Angular application
 docker-compose.yml
 ```
 
+## Detailed Project Structure
+
+```
+Bank-Loan-Management-Web-App/
+├── backend/                      # Symfony 7 (REST API)
+│   ├── config/
+│   │   ├── packages/             # security, doctrine, messenger, mailer, scheb_2fa...
+│   │   └── routes.yaml
+│   ├── migrations/
+│   ├── src/
+│   │   ├── Controller/Api/       # AuthController, CustomerController, LoanController,
+│   │   │                         # RepaymentController, ReportController, ...
+│   │   ├── Entity/               # User, Customer, LoanOffer, LoanApplication, Loan,
+│   │   │                         # Installment, Repayment, Collateral, Notification, AuditLog
+│   │   ├── Repository/
+│   │   ├── Service/
+│   │   │   ├── Loan/             # LoanCalculator, AmortizationService, EligibilityService,
+│   │   │   │                     # DisbursementService, OverdueService
+│   │   │   ├── Export/           # CsvExporter, PdfExporter
+│   │   │   ├── Import/           # CsvImporter (+ validation)
+│   │   │   ├── Notification/     # NotificationService (in-app + email)
+│   │   │   └── Dashboard/        # KpiService, ChartDataService
+│   │   ├── Security/
+│   │   │   ├── Voter/            # LoanVoter, CustomerVoter (role-based rules)
+│   │   │   └── TwoFactor/        # 2FA config / providers
+│   │   ├── EventSubscriber/      # AuditLogSubscriber (Doctrine events)
+│   │   ├── Command/              # app:check-overdue, app:send-reminders (cron)
+│   │   ├── Message/ + MessageHandler/   # async emails (Messenger)
+│   │   ├── DTO/                  # request/response objects
+│   │   └── DataFixtures/         # demo data
+│   ├── templates/                # email + PDF templates (Twig)
+│   └── tests/
+│
+├── frontend/                     # Angular 17+
+│   └── src/app/
+│       ├── core/                 # auth.service, interceptors (JWT), guards (role guard),
+│       │                         # api.service, notification.service
+│       ├── shared/               # table, KPI card, chart wrapper, pipes, dialogs
+│       ├── layout/               # sidebar, navbar, notification bell
+│       └── features/             # lazy-loaded feature modules
+│           ├── auth/             # login, 2FA verification
+│           ├── dashboard/        # KPI cards, charts, activity feed
+│           ├── customers/        # list, profile, form
+│           ├── loans/
+│           │   ├── offers/       # available loan offers
+│           │   ├── applications/ # pending applications + application form
+│           │   ├── comparator/   # offers vs. eligibility criteria
+│           │   ├── calculator/   # calculator + amortization table
+│           │   ├── disbursement/
+│           │   ├── repayments/   # repayment tracking + overdue
+│           │   └── collateral/
+│           ├── notifications/
+│           ├── reports/          # export/import CSV and PDF
+│           ├── audit-log/
+│           └── admin/            # user and role management
+│
+├── docker-compose.yml            # php, nginx, mysql/postgres, mailhog
+├── .gitignore
+└── README.md
+```
+
 ## Getting Started
 
 ### Prerequisites
@@ -45,8 +106,8 @@ Docker and Docker Compose (or PHP 8.3, Composer, Node 20+, and a database).
 ### Installation
 
 ```bash
-git clone https://github.com/<your-username>/bank-loan-management.git
-cd bank-loan-management
+git clone https://github.com/zahidiali1/Bank-Loan-Management-Web-App.git
+cd Bank-Loan-Management-Web-App
 docker compose up -d
 ```
 
