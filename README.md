@@ -138,15 +138,6 @@ php bin/console app:check-overdue
 php bin/console app:send-reminders
 ```
 
-## Demo Accounts
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@demo.com | password |
-| Lending Manager | manager@demo.com | password |
-| Credit Analyst | analyst@demo.com | password |
-| Loan Officer | officer@demo.com | password |
-
 ## Roles & Permissions
 
 | Feature | Officer | Analyst | Manager | Admin |
