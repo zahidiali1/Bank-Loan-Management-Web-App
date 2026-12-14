@@ -1,0 +1,33 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session: true
+
+    http_method_override: false
+    handle_all_throwables: true
+    php_errors:
+        log: true
+
+    # UUID v7 is time-ordered, which keeps database indexes healthy.
+    uid:
+        default_uuid_version: 7
+        time_based_uuid_version: 7
+
+    # Brute-force protection for the authentication flow (used from Phase 2).
+    rate_limiter:
+        login:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        two_factor:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

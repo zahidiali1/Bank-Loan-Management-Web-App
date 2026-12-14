@@ -1,0 +1,20 @@
+framework:
+    messenger:
+        # Every message routed to `async` is stored in PostgreSQL and processed
+        # by `php bin/console messenger:consume async`.
+        failure_transport: failed
+
+        transports:
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            failed: 'doctrine://default?queue_name=failed'
+            sync: 'sync://'
+
+        routing:
+            # Message classes are routed here as they are introduced from Phase 7.
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

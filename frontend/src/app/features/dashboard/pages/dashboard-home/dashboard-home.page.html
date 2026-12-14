@@ -1,0 +1,82 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-subtitle">
+      Portfolio snapshot for the bank workspace. Live KPIs, charts, and activity are connected in Phase 8.
+    </p>
+  </div>
+  <div class="page-header-actions">
+    <span class="badge text-bg-light border">Phase 1 scaffold</span>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  @for (kpi of kpis; track kpi.label) {
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card kpi-card h-100 border-0 shadow-sm">
+        <div class="card-body">
+          <div class="kpi-top">
+            <span class="kpi-icon tone-{{ kpi.tone }}">
+              <i class="bi {{ kpi.icon }}" aria-hidden="true"></i>
+            </span>
+            <span class="kpi-delta">{{ kpi.delta }}</span>
+          </div>
+          <p class="kpi-label">{{ kpi.label }}</p>
+          <p class="kpi-value">{{ kpi.value }}</p>
+        </div>
+      </article>
+    </div>
+  }
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-8">
+    <article class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="section-heading">
+          <div>
+            <h3 class="section-title">Portfolio trends</h3>
+            <p class="section-subtitle">Disbursements, loan mix, and repayment health charts land here in Phase 8.</p>
+          </div>
+        </div>
+
+        <div class="chart-placeholder">
+          <div class="chart-placeholder-inner">
+            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+            <p class="chart-placeholder-title">Charts ready for wiring</p>
+            <p class="chart-placeholder-text">
+              The frontend is configured with Angular Material, Bootstrap, Chart.js, and ng2-charts.
+              This area will show monthly disbursements, loan mix, and repayment vs overdue.
+            </p>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <article class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="section-heading">
+          <div>
+            <h3 class="section-title">Recent activity</h3>
+            <p class="section-subtitle">Audit-backed feed coming in Phase 8/9.</p>
+          </div>
+        </div>
+
+        <ul class="activity-list">
+          @for (item of recentActivity; track item.title) {
+            <li class="activity-item">
+              <div class="activity-main">
+                <p class="activity-title">{{ item.title }}</p>
+                <p class="activity-meta">{{ item.meta }}</p>
+              </div>
+              <span class="badge {{ item.badgeClass }}">{{ item.status }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </article>
+  </div>
+</div>

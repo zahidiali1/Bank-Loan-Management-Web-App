@@ -1,0 +1,92 @@
+<div class="app-shell" [ngClass]="{ 'sidebar-collapsed': !sidebarOpen() }">
+  <aside class="app-sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <i class="bi bi-bank2"></i>
+      </div>
+      <div class="brand-copy">
+        <span class="brand-name">Bank &amp; Loan</span>
+        <span class="brand-subtitle">Management Dashboard</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <p class="nav-section-label">Workspace</p>
+      @for (item of visibleNavItems(); track item.route) {
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+        >
+          <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+          <span class="nav-label">{{ item.label }}</span>
+          @if (item.note) {
+            <span class="nav-note">{{ item.note }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="role-card">
+        <span class="role-card-label">Signed in as</span>
+        <strong class="role-card-value">{{ roleLabel() }}</strong>
+        <span class="role-card-hint">Real auth arrives in Phase 2.</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="icon-button"
+          (click)="toggleSidebar()"
+          aria-label="Toggle sidebar"
+        >
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <div>
+          <p class="topbar-eyebrow">Portfolio workspace</p>
+          <h1 class="topbar-title">{{ appName }}</h1>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <label class="role-preview">
+          <span>Preview role</span>
+          <select
+            class="form-select form-select-sm"
+            [value]="currentRole()"
+            (change)="setRole($any($event.target).value)"
+          >
+            @for (role of roles; track role) {
+              <option [value]="role">{{ roleLabels[role] }}</option>
+            }
+          </select>
+        </label>
+
+        <button type="button" class="icon-button notification-button" aria-label="Notifications">
+          <i class="bi bi-bell" aria-hidden="true"></i>
+          <span class="notification-dot" aria-hidden="true"></span>
+        </button>
+
+        <div class="user-chip" aria-label="Current user">
+          <span class="user-avatar">AD</span>
+          <span class="user-name">Demo Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <router-outlet />
+    </main>
+
+    <footer class="app-footer">
+      <span>Bank &amp; Loan Management Dashboard</span>
+      <span>&copy; {{ currentYear }} &middot; Phase 1 scaffold</span>
+    </footer>
+  </div>
+</div>

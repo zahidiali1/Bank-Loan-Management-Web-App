@@ -1,0 +1,39 @@
+@use 'bootstrap/scss/bootstrap';
+@use 'bootstrap-icons/font/bootstrap-icons';
+
+:root {
+  --app-bg: #f3f6fb;
+  --app-surface: #ffffff;
+  --app-ink: #16324f;
+  --app-muted: #6c7f92;
+  --app-border: #dbe5f0;
+  --app-brand: #163a5f;
+  --app-accent: #1f7a6b;
+  --app-radius: 18px;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  color: var(--app-ink);
+  background: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+}
+
+.card {
+  border-radius: var(--app-radius);
+}
+
+.btn {
+  border-radius: 10px;
+}
