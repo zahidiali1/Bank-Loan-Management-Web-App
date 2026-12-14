@@ -154,7 +154,3 @@ php bin/console app:send-reminders
 - SMS notifications
 - Multi-branch support
 - Document upload and KYC verification
-
-## License
-
-MIT
