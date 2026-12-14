@@ -5,13 +5,13 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bank_loan}
       POSTGRES_USER: ${POSTGRES_USER:-app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-anything}:anything"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-bank_loan}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-change-me} -d ${POSTGRES_DB:-bank_loan}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,7 +31,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-bank_loan}?serverVersion=16&charset=utf8
       JWT_SECRET_KEY: '%kernel.project_dir%/config/jwt/private.pem'
       JWT_PUBLIC_KEY: '%kernel.project_dir%/config/jwt/public.pem'
-      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-fe52639e92943c3a91ec007bf0c38a08}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change-this-also}
       JWT_TOKEN_TTL: ${JWT_TOKEN_TTL:-3600}
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$}
       MAILER_DSN: ${MAILER_DSN:-smtp://mailhog:1025}
