@@ -81,18 +81,19 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             'exception' => $exception,
         ]);
 
-        $payload = $this->errorResponse('An unexpected error occurred.', 500);
+        $data = [
+            'message' => 'An unexpected error occurred.',
+            'errors' => new \stdClass(),
+        ];
 
         if ($this->debug) {
-            $payload->setData($payload->getData() + [
-                'debug' => [
-                    'type' => $exception::class,
-                    'message' => $exception->getMessage(),
-                ],
-            ]);
+            $data['debug'] = [
+                'type' => $exception::class,
+                'message' => $exception->getMessage(),
+            ];
         }
 
-        $event->setResponse($payload);
+        $event->setResponse(new JsonResponse($data, 500));
     }
 
     private function isApiRequest(Request $request): bool

@@ -1,7 +1,2 @@
-2fa_login:
-    path: /2fa
-    defaults:
-        _controller: "scheb_two_factor.form_controller::form"
-
-2fa_login_check:
-    path: /2fa_check
+# API 2FA is handled by App\Controller\Api\AuthController.
+# The bundle's default HTML form routes are intentionally not enabled.

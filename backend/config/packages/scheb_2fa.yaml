@@ -1,5 +1,11 @@
-# See the configuration reference at https://symfony.com/bundles/SchebTwoFactorBundle/6.x/configuration.html
+# Phase 2 enables TOTP 2FA. The API uses explicit /api/auth/2fa/* endpoints,
+# so the bundle's built-in form routes are not used by the Angular frontend.
 scheb_two_factor:
-    security_tokens:
-        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
-        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    totp:
+        enabled: true
+        server_name: Bank & Loan Management
+        issuer: Bank & Loan Management
+        leeway: 1
+        parameters:
+            digits: 6
+            period: 30

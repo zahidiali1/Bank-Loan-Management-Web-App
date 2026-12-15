@@ -11,3 +11,5 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.LendingManager]: 'Lending Manager',
   [UserRole.Admin]: 'Admin',
 };
+
+export const ALL_ROLES: readonly UserRole[] = Object.values(UserRole);
