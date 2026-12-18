@@ -48,19 +48,63 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./features/dashboard/pages/dashboard-home/dashboard-home.page').then(
-            (m) => m.DashboardHomePage,
-          ),
+          import('./features/dashboard/pages/dashboard-home/dashboard-home.page').then((m) => m.DashboardHomePage),
         title: 'Dashboard',
+      },
+      {
+        path: 'customers',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/customers/pages/customer-list/customer-list.page').then((m) => m.CustomerListPage),
+        title: 'Customers',
+      },
+      {
+        path: 'customers/new',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/customers/pages/customer-form/customer-form.page').then((m) => m.CustomerFormPage),
+        title: 'New customer',
+      },
+      {
+        path: 'customers/:id/edit',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/customers/pages/customer-form/customer-form.page').then((m) => m.CustomerFormPage),
+        title: 'Edit customer',
+      },
+      {
+        path: 'customers/:id',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/customers/pages/customer-detail/customer-detail.page').then((m) => m.CustomerDetailPage),
+        title: 'Customer details',
+      },
+      {
+        path: 'loans/offers',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/loan-offer-list/loan-offer-list.page').then((m) => m.LoanOfferListPage),
+        title: 'Loan offers',
+      },
+      {
+        path: 'loans/offers/new',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/loan-offer-form/loan-offer-form.page').then((m) => m.LoanOfferFormPage),
+        title: 'New loan offer',
+      },
+      {
+        path: 'loans/offers/:id/edit',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/loan-offer-form/loan-offer-form.page').then((m) => m.LoanOfferFormPage),
+        title: 'Edit loan offer',
       },
       {
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: [UserRole.Admin] },
-        loadComponent: () =>
-          import('./features/dashboard/pages/dashboard-home/dashboard-home.page').then(
-            (m) => m.DashboardHomePage,
-          ),
+        loadComponent: () => import('./features/dashboard/pages/dashboard-home/dashboard-home.page').then((m) => m.DashboardHomePage),
         title: 'Administration',
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

@@ -1,0 +1,45 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Phase 3</p>
+    <h2 class="page-title">Customers</h2>
+    <p class="page-subtitle">Manage bank clients and their profiles.</p>
+  </div>
+  @if (canEdit()) {
+    <a class="btn btn-primary" routerLink="/customers/new"><i class="bi bi-plus-lg me-1"></i>New customer</a>
+  }
+</section>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <input class="form-control" placeholder="Search name, email, national ID..." [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="load()" />
+      </div>
+      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">Search</button></div>
+    </div>
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+    @if (loading()) { <p class="text-secondary">Loading...</p> }
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Name</th><th>National ID</th><th>Email</th><th>Status</th><th>Income</th><th></th></tr></thead>
+        <tbody>
+          @for (c of customers(); track c.id) {
+            <tr>
+              <td><a [routerLink]="['/customers', c.id]">{{ c.firstName }} {{ c.lastName }}</a></td>
+              <td>{{ c.nationalId }}</td>
+              <td>{{ c.email || '—' }}</td>
+              <td><span class="badge" [class.text-bg-success]="c.status==='ACTIVE'" [class.text-bg-secondary]="c.status!=='ACTIVE'">{{ c.status }}</span></td>
+              <td>{{ c.monthlyIncome }}</td>
+              <td class="text-end">
+                @if (canEdit()) { <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/customers', c.id, 'edit']">Edit</a> }
+                @if (canArchive() && c.status==='ACTIVE') { <button class="btn btn-sm btn-outline-danger" (click)="archive(c)">Archive</button> }
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading()) { <tr><td colspan="6" class="text-secondary py-4 text-center">No customers found.</td></tr> }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
