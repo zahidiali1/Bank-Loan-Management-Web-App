@@ -60,7 +60,9 @@
         <option value="UNEMPLOYED">Unemployed</option><option value="RETIRED">Retired</option><option value="STUDENT">Student</option>
       </select>
     </div>
-    <div class="col-md-4"><label class="form-label">Employer name</label><input class="form-control" formControlName="employerName" /></div>
+    @if (showEmployerName()) {
+      <div class="col-md-4"><label class="form-label">{{ employerNameLabel() }}</label><input class="form-control" formControlName="employerName" /></div>
+    }
     <div class="col-md-4"><label class="form-label">Monthly income *</label><input class="form-control" formControlName="monthlyIncome" /></div>
     <div class="col-md-4"><label class="form-label">Monthly debts *</label><input class="form-control" formControlName="monthlyDebts" /></div>
     <div class="col-md-4"><label class="form-label">Credit score</label><input type="number" class="form-control" formControlName="creditScore" /></div>

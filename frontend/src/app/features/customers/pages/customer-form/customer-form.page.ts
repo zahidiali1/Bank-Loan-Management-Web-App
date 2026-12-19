@@ -74,10 +74,14 @@ export class CustomerFormPage {
   readonly isOtherCountry = () => this.form.controls.country.value === OTHER_VALUE;
   readonly isOtherCity = () => this.form.controls.city.value === OTHER_VALUE;
   readonly underAge = () => this.form.controls.dateOfBirth.hasError('underAge');
+  readonly showEmployerName = () => ['EMPLOYED', 'RETIRED'].includes(this.form.controls.employmentStatus.value);
+  readonly employerNameLabel = () =>
+    this.form.controls.employmentStatus.value === 'RETIRED' ? 'Ex-Employer name' : 'Employer name';
 
   constructor() {
     this.form.controls.country.valueChanges.subscribe((code) => this.onCountryChange(code));
     this.form.controls.city.valueChanges.subscribe(() => this.syncCustomValidators());
+    this.form.controls.employmentStatus.valueChanges.subscribe(() => this.syncEmployerName());
 
     const id = this.id();
     if (id) {
@@ -105,6 +109,7 @@ export class CustomerFormPage {
   save(): void {
     this.error.set(null);
     this.syncCustomValidators();
+    this.syncEmployerName();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -142,6 +147,13 @@ export class CustomerFormPage {
       notes: customer.notes ?? '',
     }, { emitEvent: false });
     this.reconcileLocations();
+    this.syncEmployerName();
+  }
+
+  private syncEmployerName(): void {
+    if (!this.showEmployerName()) {
+      this.form.controls.employerName.setValue('', { emitEvent: false });
+    }
   }
 
   /** Maps saved free-text values back to the dropdowns once both datasets are available. */
