@@ -1,7 +1,30 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
+import { loadLocations } from '../../../../core/data/locations';
+import { CountryGroup, LocationDataset, OTHER_VALUE } from '../../../../core/models/location.model';
+import { Customer } from '../../../../core/models/customer.model';
+
+const minimumAge = 21;
+
+const ageValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value;
+  if (typeof value !== 'string' || value === '') {
+    return null;
+  }
+  const birth = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) {
+    return { invalidDate: true };
+  }
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    --age;
+  }
+  return age < minimumAge ? { underAge: true } : null;
+};
 
 @Component({
   selector: 'app-customer-form-page',
@@ -18,19 +41,28 @@ export class CustomerFormPage {
   readonly isEdit = () => this.id() !== null;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly otherValue = OTHER_VALUE;
+
+  readonly countryGroups = signal<CountryGroup[]>([]);
+  readonly cities = signal<string[]>([]);
+  readonly locationsLoading = signal(true);
+
+  private locations: LocationDataset | null = null;
 
   readonly form = this.fb.nonNullable.group({
     firstName: ['', Validators.required],
     lastName: ['', Validators.required],
     email: [''],
     phone: [''],
-    dateOfBirth: ['', Validators.required],
+    dateOfBirth: ['', [Validators.required, ageValidator]],
     nationalId: ['', Validators.required],
     externalRef: [''],
     addressLine1: ['', Validators.required],
     addressLine2: [''],
     city: ['', Validators.required],
     country: ['', Validators.required],
+    customCity: [''],
+    customCountry: [''],
     employmentStatus: ['EMPLOYED', Validators.required],
     employerName: [''],
     monthlyIncome: ['0.00', Validators.required],
@@ -39,36 +71,55 @@ export class CustomerFormPage {
     notes: [''],
   });
 
+  readonly isOtherCountry = () => this.form.controls.country.value === OTHER_VALUE;
+  readonly isOtherCity = () => this.form.controls.city.value === OTHER_VALUE;
+  readonly underAge = () => this.form.controls.dateOfBirth.hasError('underAge');
+
   constructor() {
+    this.form.controls.country.valueChanges.subscribe((code) => this.onCountryChange(code));
+    this.form.controls.city.valueChanges.subscribe(() => this.syncCustomValidators());
+
     const id = this.id();
     if (id) {
       this.loading.set(true);
       this.api.get(id).subscribe({
         next: ({ customer }) => {
-          this.form.patchValue({
-            ...customer,
-            email: customer.email ?? '',
-            phone: customer.phone ?? '',
-            externalRef: customer.externalRef ?? '',
-            addressLine2: customer.addressLine2 ?? '',
-            employerName: customer.employerName ?? '',
-            creditScore: customer.creditScore?.toString() ?? '',
-            notes: customer.notes ?? '',
-          });
+          this.patchCustomer(customer);
           this.loading.set(false);
         },
         error: () => { this.error.set('Failed to load customer.'); this.loading.set(false); },
       });
     }
+
+    loadLocations().then((data) => {
+      this.locations = data;
+      this.countryGroups.set(data.groups);
+      this.reconcileLocations();
+      this.locationsLoading.set(false);
+    }).catch(() => {
+      this.error.set('Failed to load countries and cities.');
+      this.locationsLoading.set(false);
+    });
   }
 
   save(): void {
     this.error.set(null);
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    this.syncCustomValidators();
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const raw = this.form.getRawValue();
-    const payload: any = { ...raw, creditScore: raw.creditScore === '' ? null : Number(raw.creditScore) };
+    const selectedCountry = this.locations?.countries.find((c) => c.code === raw.country);
+    const payload: any = {
+      ...raw,
+      country: this.isOtherCountry() ? raw.customCountry.trim() : selectedCountry?.name ?? raw.country,
+      city: this.isOtherCity() ? raw.customCity.trim() : raw.city,
+      creditScore: raw.creditScore === '' ? null : Number(raw.creditScore),
+    };
+    delete payload.customCountry;
+    delete payload.customCity;
     Object.keys(payload).forEach((k) => { if (payload[k] === '') payload[k] = null; });
-    // required strings should not be nulled
     ['firstName','lastName','dateOfBirth','nationalId','addressLine1','city','country','employmentStatus','monthlyIncome','monthlyDebts'].forEach(k => { if (payload[k] === null) payload[k] = ''; });
 
     this.loading.set(true);
@@ -77,5 +128,67 @@ export class CustomerFormPage {
       next: () => { this.loading.set(false); void this.router.navigate(['/customers']); },
       error: (err) => { this.loading.set(false); this.error.set(err?.error?.message ?? 'Save failed.'); },
     });
+  }
+
+  private patchCustomer(customer: Customer): void {
+    this.form.patchValue({
+      ...customer,
+      email: customer.email ?? '',
+      phone: customer.phone ?? '',
+      externalRef: customer.externalRef ?? '',
+      addressLine2: customer.addressLine2 ?? '',
+      employerName: customer.employerName ?? '',
+      creditScore: customer.creditScore?.toString() ?? '',
+      notes: customer.notes ?? '',
+    }, { emitEvent: false });
+    this.reconcileLocations();
+  }
+
+  /** Maps saved free-text values back to the dropdowns once both datasets are available. */
+  private reconcileLocations(): void {
+    if (!this.locations) {
+      return;
+    }
+    const country = this.form.controls.country.value;
+    if (country && country !== OTHER_VALUE && !this.locations.countries.some((c) => c.code === country)) {
+      const savedCode = this.locations.countryByName.get(country);
+      this.form.patchValue(
+        savedCode ? { country: savedCode } : { country: OTHER_VALUE, customCountry: country },
+        { emitEvent: false },
+      );
+    }
+    this.onCountryChange(this.form.controls.country.value, false);
+    const city = this.form.controls.city.value;
+    if (city && city !== OTHER_VALUE && !this.cities().includes(city)) {
+      this.form.patchValue({ city: OTHER_VALUE, customCity: city }, { emitEvent: false });
+    }
+    this.syncCustomValidators();
+  }
+
+  private onCountryChange(code: string, resetCity = true): void {
+    this.cities.set(code !== OTHER_VALUE ? this.locations?.citiesByCountry.get(code) ?? [] : []);
+    if (resetCity) {
+      this.form.patchValue({ city: '', customCity: '' }, { emitEvent: false });
+    }
+    this.syncCustomValidators();
+  }
+
+  private syncCustomValidators(): void {
+    const country = this.form.controls.customCountry;
+    const city = this.form.controls.customCity;
+    if (this.isOtherCountry()) {
+      country.setValidators(Validators.required);
+    } else {
+      country.clearValidators();
+      country.setValue('', { emitEvent: false });
+    }
+    if (this.isOtherCity()) {
+      city.setValidators(Validators.required);
+    } else {
+      city.clearValidators();
+      city.setValue('', { emitEvent: false });
+    }
+    country.updateValueAndValidity({ emitEvent: false });
+    city.updateValueAndValidity({ emitEvent: false });
   }
 }

@@ -7,8 +7,13 @@ import { Customer } from '../../../../core/models/customer.model';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
 import {
   ComparisonResult,
+  EligibilityReason,
   SimulationResult,
 } from '../../../../core/models/loan-simulation.model';
+
+interface SimulationApiError {
+  error?: { message?: string; errors?: Record<string, string | string[]> };
+}
 
 @Component({
   selector: 'app-loan-simulator-page',
@@ -25,6 +30,7 @@ export class LoanSimulatorPage {
   readonly offers = signal<LoanOffer[]>([]);
   readonly result = signal<SimulationResult | null>(null);
   readonly comparison = signal<ComparisonResult | null>(null);
+  readonly rejection = signal<{ context: string; reasons: EligibilityReason[] } | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = signal(false);
   readonly comparing = signal(false);
@@ -32,7 +38,7 @@ export class LoanSimulatorPage {
   readonly form = this.fb.nonNullable.group({
     customerId: ['', Validators.required],
     offerId: ['', Validators.required],
-    amount: ['10000.00', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
+    amount: ['10000.00', [Validators.required, Validators.min(0.01), Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
     termMonths: [24, [Validators.required, Validators.min(1), Validators.max(600)]],
   });
 
@@ -49,9 +55,11 @@ export class LoanSimulatorPage {
 
   simulate(): void {
     this.error.set(null);
+    this.rejection.set(null);
     this.result.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.reject(true, this.formReasons(true));
       return;
     }
     this.loading.set(true);
@@ -61,7 +69,7 @@ export class LoanSimulatorPage {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(err?.error?.message ?? 'Simulation failed.');
+        this.reject(true, this.reasonsFromError(err, 'The simulation could not be completed.'));
         this.loading.set(false);
       },
     });
@@ -69,10 +77,12 @@ export class LoanSimulatorPage {
 
   compare(): void {
     this.error.set(null);
+    this.rejection.set(null);
     this.comparison.set(null);
     const customerId = this.form.controls.customerId.value;
     if (!customerId || this.form.controls.amount.invalid || this.form.controls.termMonths.invalid) {
       this.form.markAllAsTouched();
+      this.reject(false, this.formReasons(false));
       return;
     }
     this.comparing.set(true);
@@ -82,7 +92,7 @@ export class LoanSimulatorPage {
         this.comparing.set(false);
       },
       error: (err) => {
-        this.error.set(err?.error?.message ?? 'Comparison failed.');
+        this.reject(false, this.reasonsFromError(err, 'The comparison could not be completed.'));
         this.comparing.set(false);
       },
     });
@@ -91,6 +101,60 @@ export class LoanSimulatorPage {
   useOffer(offerId: string, amount: string, termMonths: number): void {
     this.form.patchValue({ offerId, amount, termMonths });
     this.simulate();
+  }
+
+  private reject(needsOffer: boolean, reasons: EligibilityReason[]): void {
+    if (reasons.length === 0) {
+      reasons = [{ code: 'NOT_ELIGIBLE', message: 'This request does not meet the requirements.' }];
+    }
+    this.rejection.set({ context: this.context(needsOffer), reasons });
+  }
+
+  private context(needsOffer: boolean): string {
+    const values = this.form.getRawValue();
+    const customer = this.customers().find((c) => c.id === values.customerId);
+    const offer = this.offers().find((o) => o.id === values.offerId);
+    const who = customer ? `${customer.firstName} ${customer.lastName}` : 'Selected customer';
+    return needsOffer && offer ? `Simulation · ${offer.name} · ${who}` : `Offer comparison · ${who}`;
+  }
+
+  private formReasons(needsOffer: boolean): EligibilityReason[] {
+    const c = this.form.controls;
+    const reasons: EligibilityReason[] = [];
+    if (c.customerId.invalid) {
+      reasons.push({ code: 'CUSTOMER_REQUIRED', message: 'Please choose a customer.' });
+    }
+    if (needsOffer && c.offerId.invalid) {
+      reasons.push({ code: 'OFFER_REQUIRED', message: 'Please choose a loan offer.' });
+    }
+    if (c.amount.hasError('required')) {
+      reasons.push({ code: 'AMOUNT_REQUIRED', message: 'Amount is required.' });
+    } else if (c.amount.hasError('pattern') || c.amount.hasError('min')) {
+      reasons.push({ code: 'AMOUNT_INVALID', message: 'Amount must be greater than zero, with at most 2 decimals.' });
+    }
+    if (c.termMonths.invalid) {
+      reasons.push({ code: 'TERM_INVALID', message: 'Term must be between 1 and 600 months.' });
+    }
+
+    return reasons;
+  }
+
+  private reasonsFromError(err: unknown, fallback: string): EligibilityReason[] {
+    const api = err as SimulationApiError | null;
+    const errors = api?.error?.errors;
+    const reasons: EligibilityReason[] = [];
+    if (errors && typeof errors === 'object') {
+      for (const [field, value] of Object.entries(errors)) {
+        const messages = Array.isArray(value) ? value : [value];
+        for (const message of messages) {
+          reasons.push({ code: field, message: String(message) });
+        }
+      }
+    }
+
+    return reasons.length > 0
+      ? reasons
+      : [{ code: 'SIMULATION_ERROR', message: api?.error?.message ?? fallback }];
   }
 
   private simulatePayload(): { customerId: string; offerId: string; amount: string; termMonths: number } {

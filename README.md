@@ -148,6 +148,10 @@ php bin/console app:send-reminders
 | Manage users and roles | no | no | no | yes |
 | View audit log | no | no | yes | yes |
 
+## Data sources
+
+Customer form location lists use [`country-json`](https://www.npmjs.com/package/country-json) (MIT) for countries by continent and [`cities.json`](https://github.com/lutangar/cities.json) (CC BY 4.0) for the city list. The city dataset is loaded lazily when the customer form opens.
+
 ## Future Improvements
 
 - Credit scoring with ML
