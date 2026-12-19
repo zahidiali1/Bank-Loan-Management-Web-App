@@ -45,6 +45,7 @@ class CustomerRepository extends ServiceEntityRepository
         }
 
         $countQb = clone $qb;
+        $countQb->resetDQLPart('orderBy');
         $total = (int) $countQb->select('COUNT(c.id)')->getQuery()->getSingleScalarResult();
 
         $items = $qb

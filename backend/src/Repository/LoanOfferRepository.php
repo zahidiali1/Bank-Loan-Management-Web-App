@@ -45,6 +45,7 @@ class LoanOfferRepository extends ServiceEntityRepository
         }
 
         $countQb = clone $qb;
+        $countQb->resetDQLPart('orderBy');
         $total = (int) $countQb->select('COUNT(o.id)')->getQuery()->getSingleScalarResult();
         $items = $qb->setFirstResult(($page - 1) * $limit)->setMaxResults($limit)->getQuery()->getResult();
 
