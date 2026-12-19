@@ -42,6 +42,7 @@ export class ShellComponent {
     { label: 'Dashboard', icon: 'bi-speedometer2', route: '/dashboard', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
     { label: 'Customers', icon: 'bi-people', route: '/customers', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
     { label: 'Loan offers', icon: 'bi-briefcase', route: '/loans/offers', roles: [UserRole.LendingManager, UserRole.Admin] },
+    { label: 'Loan simulator', icon: 'bi-calculator', route: '/loans/simulator', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
     { label: 'Applications', icon: 'bi-file-earmark-text', route: '/loans/applications', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin], note: 'Phase 5' },
     { label: 'Repayments', icon: 'bi-cash-coin', route: '/loans/repayments', roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin], note: 'Phase 6' },
     { label: 'Reports', icon: 'bi-bar-chart-line', route: '/reports', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin], note: 'Phase 10' },

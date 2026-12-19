@@ -101,6 +101,13 @@ export const routes: Routes = [
         title: 'Edit loan offer',
       },
       {
+        path: 'loans/simulator',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/loan-simulator/loan-simulator.page').then((m) => m.LoanSimulatorPage),
+        title: 'Loan simulator',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: [UserRole.Admin] },
