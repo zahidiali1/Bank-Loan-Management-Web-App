@@ -1,0 +1,104 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Loan applications</p>
+    <h2 class="page-title">{{ isEdit() ? 'Edit draft application' : 'New loan application' }}</h2>
+    <p class="page-subtitle">Draft an application for a customer and a loan offer. Once saved, you can submit it for review from the application page.</p>
+  </div>
+  <a routerLink="/loans/applications" class="btn btn-outline-secondary">Back</a>
+</section>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+    @if (loading()) { <p class="text-secondary">Loading...</p> }
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Customer *</label>
+        <select class="form-select" formControlName="customerId">
+          <option value="">Choose a customer…</option>
+          @if (currentCustomer(); as cc) {
+            <option [value]="cc.id">{{ cc.fullName }} · {{ cc.nationalId }}</option>
+          }
+          @for (c of customers(); track c.id) {
+            @if (c.id !== currentCustomer()?.id) {
+              <option [value]="c.id">{{ c.firstName }} {{ c.lastName }} · {{ c.nationalId }}</option>
+            }
+          }
+        </select>
+        @if (isEdit()) {
+          <div class="form-text">The customer cannot be changed on an existing application.</div>
+        }
+        @if (form.controls.customerId.touched && form.controls.customerId.invalid) {
+          <div class="text-danger small">Select a customer.</div>
+        }
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Loan offer *</label>
+        <select class="form-select" formControlName="loanOfferId">
+          <option value="">Choose a loan offer…</option>
+          @if (currentOffer(); as co) {
+            @if (!isOfferInList(co.id)) {
+              <option [value]="co.id">{{ co.name }} (inactive)</option>
+            }
+          }
+          @for (o of offers(); track o.id) {
+            <option [value]="o.id">{{ o.name }} ({{ o.type }}, {{ o.annualInterestRate }}%)</option>
+          }
+        </select>
+        @if (form.controls.loanOfferId.touched && form.controls.loanOfferId.invalid) {
+          <div class="text-danger small">Select a loan offer.</div>
+        }
+      </div>
+
+      @if (selectedOffer(); as offer) {
+        <div class="col-12">
+          <div class="alert alert-light border py-2 mb-0 small">
+            <strong>{{ offer.name }}</strong> · {{ offer.annualInterestRate }}% annual rate
+            · Amount {{ offer.minAmount }} – {{ offer.maxAmount }}
+            · Term {{ offer.minTermMonths }}–{{ offer.maxTermMonths }} months
+            @if (offer.collateralRequired) { · <span class="text-danger">Collateral required</span> }
+          </div>
+        </div>
+      } @else if (currentOffer(); as co) {
+        <div class="col-12">
+          <div class="alert alert-warning py-2 mb-0 small">
+            {{ co.name }} is inactive. Choose an active loan offer to save this draft.
+          </div>
+        </div>
+      }
+
+      <div class="col-md-4">
+        <label class="form-label">Requested amount *</label>
+        <input class="form-control" formControlName="requestedAmount" placeholder="e.g. 20000.00" />
+        @if (form.controls.requestedAmount.touched && form.controls.requestedAmount.invalid) {
+          <div class="text-danger small">Enter a positive amount with up to 2 decimals.</div>
+        }
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Requested term (months) *</label>
+        <input type="number" class="form-control" formControlName="requestedTermMonths" min="1" max="600" />
+        @if (form.controls.requestedTermMonths.touched && form.controls.requestedTermMonths.invalid) {
+          <div class="text-danger small">Enter a term between 1 and 600 months.</div>
+        }
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Purpose *</label>
+        <input class="form-control" formControlName="purpose" maxlength="255" placeholder="e.g. Home renovation" />
+        @if (form.controls.purpose.touched && form.controls.purpose.invalid) {
+          <div class="text-danger small">A purpose is required (max 255 characters).</div>
+        }
+      </div>
+
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-primary" type="submit" [disabled]="saving() || loading()">
+          {{ saving() ? 'Saving…' : (isEdit() ? 'Save changes' : 'Create draft') }}
+        </button>
+        <a class="btn btn-outline-secondary" routerLink="/loans/applications">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
