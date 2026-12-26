@@ -35,7 +35,13 @@
         @for (o of offers(); track o.id) { <option [value]="o.id">{{ o.name }} ({{ o.type }})</option> }
       </select>
     </div>
-    <div class="col-md-3"><label class="form-label">Amount *</label><input class="form-control" formControlName="amount" /></div>
+    <div class="col-md-3">
+      <label class="form-label">Amount *</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="amount" />
+        <span class="input-group-text">{{ currency() }}</span>
+      </div>
+    </div>
     <div class="col-md-3"><label class="form-label">Term (months) *</label><input type="number" class="form-control" formControlName="termMonths" /></div>
     <div class="col-12 d-flex justify-content-end gap-2">
       <button class="btn btn-sm btn-primary" type="submit" [disabled]="loading()">{{ loading() ? 'Calculating…' : 'Simulate' }}</button>
@@ -60,10 +66,10 @@
       </ul>
     }
     <div class="row g-3">
-      <div class="col-md-3"><p class="text-muted mb-1">Monthly payment</p><h4>{{ r.calculation.monthlyPayment }}</h4></div>
-      <div class="col-md-3"><p class="text-muted mb-1">Processing fee</p><h4>{{ r.calculation.processingFee }}</h4></div>
-      <div class="col-md-3"><p class="text-muted mb-1">Total interest</p><h4>{{ r.calculation.totalInterest }}</h4></div>
-      <div class="col-md-3"><p class="text-muted mb-1">Total cost</p><h4>{{ r.calculation.totalCost }}</h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">Monthly payment</p><h4>{{ r.calculation.monthlyPayment }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">Processing fee</p><h4>{{ r.calculation.processingFee }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">Total interest</p><h4>{{ r.calculation.totalInterest }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">Total cost</p><h4>{{ r.calculation.totalCost }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
     </div>
   </div></div>
 
@@ -71,7 +77,13 @@
     <h5 class="mb-3">Amortization schedule</h5>
     <div class="table-responsive">
       <table class="table table-sm table-striped mb-0">
-        <thead><tr><th>#</th><th>Due date</th><th>Principal</th><th>Interest</th><th>Total due</th><th>Remaining balance</th></tr></thead>
+        <thead><tr>
+          <th>#</th><th>Due date</th>
+          <th>Principal ({{ currencyFor(r.customer.country) }})</th>
+          <th>Interest ({{ currencyFor(r.customer.country) }})</th>
+          <th>Total due ({{ currencyFor(r.customer.country) }})</th>
+          <th>Remaining balance ({{ currencyFor(r.customer.country) }})</th>
+        </tr></thead>
         <tbody>
           @for (row of r.schedule; track row.sequenceNumber) {
             <tr>
@@ -94,7 +106,12 @@
     } @else {
       <div class="table-responsive">
         <table class="table table-sm table-striped mb-0">
-          <thead><tr><th>Offer</th><th>Type</th><th>Rate</th><th>Monthly payment</th><th>Total cost</th><th>Eligibility</th><th></th></tr></thead>
+          <thead><tr>
+            <th>Offer</th><th>Type</th><th>Rate</th>
+            <th>Monthly payment ({{ currencyFor(c.customer.country) }})</th>
+            <th>Total cost ({{ currencyFor(c.customer.country) }})</th>
+            <th>Eligibility</th><th></th>
+          </tr></thead>
           <tbody>
             @for (item of c.items; track item.offer.id) {
               <tr>

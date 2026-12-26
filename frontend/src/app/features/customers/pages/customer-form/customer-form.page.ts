@@ -2,6 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
+import {
+  DEFAULT_CURRENCY,
+  currencyForCountry,
+  currencyForCountryCode,
+} from '../../../../core/data/currencies';
 import { loadLocations } from '../../../../core/data/locations';
 import { CountryGroup, LocationDataset, OTHER_VALUE } from '../../../../core/models/location.model';
 import { Customer } from '../../../../core/models/customer.model';
@@ -46,6 +51,7 @@ export class CustomerFormPage {
   readonly countryGroups = signal<CountryGroup[]>([]);
   readonly cities = signal<string[]>([]);
   readonly locationsLoading = signal(true);
+  readonly currency = signal(DEFAULT_CURRENCY);
 
   private locations: LocationDataset | null = null;
 
@@ -82,6 +88,7 @@ export class CustomerFormPage {
     this.form.controls.country.valueChanges.subscribe((code) => this.onCountryChange(code));
     this.form.controls.city.valueChanges.subscribe(() => this.syncCustomValidators());
     this.form.controls.employmentStatus.valueChanges.subscribe(() => this.syncEmployerName());
+    this.form.valueChanges.subscribe(() => this.syncCurrency());
 
     const id = this.id();
     if (id) {
@@ -183,6 +190,18 @@ export class CustomerFormPage {
       this.form.patchValue({ city: '', customCity: '' }, { emitEvent: false });
     }
     this.syncCustomValidators();
+    this.syncCurrency();
+  }
+
+  private syncCurrency(): void {
+    const country = this.form.controls.country.value;
+    if (!country) {
+      this.currency.set(DEFAULT_CURRENCY);
+    } else if (this.isOtherCountry()) {
+      this.currency.set(currencyForCountry(this.form.controls.customCountry.value));
+    } else {
+      this.currency.set(currencyForCountryCode(country));
+    }
   }
 
   private syncCustomValidators(): void {

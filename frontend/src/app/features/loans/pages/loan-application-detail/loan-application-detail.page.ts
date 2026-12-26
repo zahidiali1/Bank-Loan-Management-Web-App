@@ -1,9 +1,18 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { LoanApplicationsService } from '../../../../core/api/loan-applications.service';
+import {
+  CURRENCIES,
+  CurrencyOption,
+  DEFAULT_CURRENCY,
+  currencyForCountry,
+  currencyName,
+  isKnownCurrency,
+  lookupCurrencyForCountry,
+} from '../../../../core/data/currencies';
 import {
   AnalystRecommendation,
   COLLATERAL_STATUSES,
@@ -21,11 +30,27 @@ import {
   RecommendationPayload,
 } from '../../../../core/models/loan-application.model';
 
+type CollateralCurrencyMode = 'NATIONALITY' | 'MANUAL';
+
+const COLLATERAL_TYPE_LABELS: Record<CollateralType, string> = {
+  PROPERTY: 'Property',
+  VEHICLE: 'Vehicle',
+  DEPOSIT: 'Deposit',
+  EQUIPMENT: 'Equipment',
+};
+
+const COLLATERAL_STATUS_LABELS: Record<CollateralStatus, string> = {
+  PLEDGED: 'Pledged',
+  RELEASED: 'Released',
+  SEIZED: 'Seized',
+};
+
 interface CollateralFormState {
   type: CollateralType;
   description: string;
   estimatedValue: string;
   currency: string;
+  currencyMode: CollateralCurrencyMode;
   pledgedAt: string;
   status: CollateralStatus;
 }
@@ -34,6 +59,7 @@ interface CollateralFormState {
   selector: 'app-loan-application-detail-page',
   imports: [DatePipe, FormsModule, NgClass, RouterLink],
   templateUrl: './loan-application-detail.page.html',
+  styleUrl: './loan-application-detail.page.scss',
 })
 export class LoanApplicationDetailPage {
   private readonly api = inject(LoanApplicationsService);
@@ -42,6 +68,23 @@ export class LoanApplicationDetailPage {
   private readonly applicationId: string;
 
   readonly application = signal<LoanApplicationDetail | null>(null);
+  readonly customerCurrency = computed(() =>
+    currencyForCountry(
+      this.application()?.customer?.country ?? this.application()?.customerDetails?.country,
+    ),
+  );
+  readonly nationalityCurrencyHint = computed(() => {
+    const country = (
+      this.application()?.customer?.country ?? this.application()?.customerDetails?.country ?? ''
+    ).trim();
+    const code = this.customerCurrency();
+    if (country === '') {
+      return `No country on file for this customer — using ${code} (${currencyName(code)}).`;
+    }
+    return lookupCurrencyForCountry(country)
+      ? `Based on customer country "${country}" → ${code} (${currencyName(code)}).`
+      : `No currency mapped for "${country}" — using ${code}.`;
+  });
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -67,6 +110,11 @@ export class LoanApplicationDetailPage {
   readonly collateralTypes = COLLATERAL_TYPES;
   readonly collateralStatuses = COLLATERAL_STATUSES;
   readonly collateralBadge = COLLATERAL_STATUS_BADGE;
+  readonly collateralTypeLabels = COLLATERAL_TYPE_LABELS;
+  readonly collateralStatusLabels = COLLATERAL_STATUS_LABELS;
+  readonly currencyOptions: readonly CurrencyOption[] = CURRENCIES;
+  readonly isKnownCurrency = isKnownCurrency;
+  readonly defaultCurrency = DEFAULT_CURRENCY;
 
   constructor() {
     this.applicationId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -83,6 +131,7 @@ export class LoanApplicationDetailPage {
     this.api.get(this.applicationId).subscribe({
       next: ({ loanApplication }) => {
         this.application.set(loanApplication);
+        this.syncNationalityCurrency(loanApplication);
         this.loading.set(false);
       },
       error: (err) => {
@@ -202,6 +251,22 @@ export class LoanApplicationDetailPage {
     this.collateralForm.update((form) => ({ ...form, [key]: value }));
   }
 
+  setCurrencyMode(mode: CollateralCurrencyMode): void {
+    if (mode === 'NATIONALITY') {
+      this.collateralForm.update((form) => ({
+        ...form,
+        currencyMode: mode,
+        currency: this.customerCurrency(),
+      }));
+      return;
+    }
+    this.collateralForm.update((form) => ({
+      ...form,
+      currencyMode: mode,
+      currency: isKnownCurrency(form.currency) ? form.currency : this.customerCurrency(),
+    }));
+  }
+
   saveCollateral(): void {
     const form = this.collateralForm();
     if (form.description.trim() === '' || form.estimatedValue.trim() === '') {
@@ -213,7 +278,7 @@ export class LoanApplicationDetailPage {
       type: form.type,
       description: form.description.trim(),
       estimatedValue: form.estimatedValue.trim(),
-      currency: form.currency.trim().toUpperCase(),
+      currency: form.currencyMode === 'NATIONALITY' ? this.customerCurrency() : form.currency.trim().toUpperCase(),
       status: form.status,
       pledgedAt: form.pledgedAt,
     };
@@ -227,7 +292,7 @@ export class LoanApplicationDetailPage {
     request.subscribe({
       next: (res) => {
         this.editingCollateralId.set(null);
-        this.collateralForm.set(this.emptyCollateralForm());
+        this.collateralForm.set(this.emptyCollateralForm(this.customerCurrency()));
         this.apply(res, editingId ? 'Collateral updated.' : 'Collateral added.');
       },
       error: (err) => this.fail(err, 'Failed to save collateral.'),
@@ -235,12 +300,15 @@ export class LoanApplicationDetailPage {
   }
 
   editCollateral(collateral: LoanApplicationCollateral): void {
+    const nationalCurrency = this.customerCurrency();
+    const currency = collateral.currency.toUpperCase();
     this.editingCollateralId.set(collateral.id);
     this.collateralForm.set({
       type: collateral.type,
       description: collateral.description,
       estimatedValue: collateral.estimatedValue,
-      currency: collateral.currency,
+      currency,
+      currencyMode: currency === nationalCurrency ? 'NATIONALITY' : 'MANUAL',
       pledgedAt: collateral.pledgedAt,
       status: collateral.status,
     });
@@ -248,7 +316,7 @@ export class LoanApplicationDetailPage {
 
   cancelCollateralEdit(): void {
     this.editingCollateralId.set(null);
-    this.collateralForm.set(this.emptyCollateralForm());
+    this.collateralForm.set(this.emptyCollateralForm(this.customerCurrency()));
   }
 
   deleteCollateral(collateral: LoanApplicationCollateral): void {
@@ -284,8 +352,19 @@ export class LoanApplicationDetailPage {
   private apply(result: { loanApplication: LoanApplicationDetail }, message: string): void {
     this.busy.set(false);
     this.application.set(result.loanApplication);
+    this.syncNationalityCurrency(result.loanApplication);
     this.error.set(null);
     this.success.set(message);
+  }
+
+  private syncNationalityCurrency(app: LoanApplicationDetail): void {
+    if (this.editingCollateralId() !== null) {
+      return;
+    }
+    const currency = currencyForCountry(app.customer?.country ?? app.customerDetails?.country);
+    this.collateralForm.update((form) =>
+      form.currencyMode === 'NATIONALITY' ? { ...form, currency } : form,
+    );
   }
 
   private fail(err: unknown, fallback: string): void {
@@ -294,12 +373,13 @@ export class LoanApplicationDetailPage {
     this.error.set(this.errorMessage(err, fallback));
   }
 
-  private emptyCollateralForm(): CollateralFormState {
+  private emptyCollateralForm(currency: string = DEFAULT_CURRENCY): CollateralFormState {
     return {
       type: 'PROPERTY',
       description: '',
       estimatedValue: '',
-      currency: 'MAD',
+      currency,
+      currencyMode: 'NATIONALITY',
       pledgedAt: new Date().toISOString().slice(0, 10),
       status: 'PLEDGED',
     };

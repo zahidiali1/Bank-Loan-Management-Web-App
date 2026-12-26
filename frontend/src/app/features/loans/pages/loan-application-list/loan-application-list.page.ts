@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LoanApplicationsService } from '../../../../core/api/loan-applications.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { currencyForCountry } from '../../../../core/data/currencies';
 import {
   LOAN_APPLICATION_STATUSES,
   LOAN_APPLICATION_STATUS_BADGE,
@@ -31,6 +32,7 @@ export class LoanApplicationListPage {
   readonly statuses = LOAN_APPLICATION_STATUSES;
   readonly statusLabels = LOAN_APPLICATION_STATUS_LABELS;
   readonly statusBadge = LOAN_APPLICATION_STATUS_BADGE;
+  readonly currencyFor = (country: string | null | undefined) => currencyForCountry(country);
   readonly canCreate = () =>
     this.auth.hasAnyRole([UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin]);
 

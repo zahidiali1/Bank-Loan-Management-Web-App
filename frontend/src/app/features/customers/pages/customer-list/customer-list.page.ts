@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { currencyForCountry } from '../../../../core/data/currencies';
 import { Customer } from '../../../../core/models/customer.model';
 import { UserRole } from '../../../../core/models/role';
 
@@ -18,6 +19,7 @@ export class CustomerListPage {
   readonly q = signal('');
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly currencyFor = (country: string | null | undefined) => currencyForCountry(country);
   readonly canEdit = () => this.auth.hasAnyRole([UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin]);
   readonly canArchive = () => this.auth.hasAnyRole([UserRole.LendingManager, UserRole.Admin]);
 

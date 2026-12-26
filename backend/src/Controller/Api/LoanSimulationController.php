@@ -185,6 +185,7 @@ final class LoanSimulationController extends AbstractController
         return [
             'id' => (string) $c->getId(),
             'name' => $c->getFirstName().' '.$c->getLastName(),
+            'country' => $c->getCountry(),
         ];
     }
 

@@ -75,6 +75,7 @@ export interface CustomerSummary {
   lastName: string;
   fullName: string;
   nationalId: string;
+  country: string;
   status: string;
 }
 
@@ -151,6 +152,7 @@ export interface LoanApplicationCollateral {
 
 export interface LoanApplicationCustomerDetails {
   nationalId: string;
+  country: string;
   email: string | null;
   phone: string | null;
   employmentStatus: string;

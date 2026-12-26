@@ -139,7 +139,7 @@ export const routes: Routes = [
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: [UserRole.Admin] },
-        loadComponent: () => import('./features/dashboard/pages/dashboard-home/dashboard-home.page').then((m) => m.DashboardHomePage),
+        loadComponent: () => import('./features/admin/pages/admin-home/admin-home.page').then((m) => m.AdminHomePage),
         title: 'Administration',
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

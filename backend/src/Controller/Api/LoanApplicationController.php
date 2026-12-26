@@ -772,6 +772,7 @@ final class LoanApplicationController extends AbstractController
         $data['eligibility'] = $eligibility;
         $data['customerDetails'] = $customer instanceof Customer ? [
             'nationalId' => $customer->getNationalId(),
+            'country' => $customer->getCountry(),
             'email' => $customer->getEmail(),
             'phone' => $customer->getPhone(),
             'employmentStatus' => $customer->getEmploymentStatus(),
@@ -834,6 +835,7 @@ final class LoanApplicationController extends AbstractController
             'lastName' => $c->getLastName(),
             'fullName' => trim($c->getFirstName().' '.$c->getLastName()),
             'nationalId' => $c->getNationalId(),
+            'country' => $c->getCountry(),
             'status' => $c->getStatus(),
         ];
     }

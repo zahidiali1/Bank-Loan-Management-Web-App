@@ -15,7 +15,7 @@
         <tr>
           <td><div class="fw-semibold">{{o.name}}</div><div class="small text-secondary">{{o.slug}}</div></td>
           <td>{{o.type}}</td><td>{{o.annualInterestRate}}%</td>
-          <td>{{o.minAmount}} - {{o.maxAmount}}</td><td>{{o.minTermMonths}}-{{o.maxTermMonths}} mo</td>
+          <td>{{o.minAmount}} – {{o.maxAmount}} {{ defaultCurrency }}</td><td>{{o.minTermMonths}}-{{o.maxTermMonths}} mo</td>
           <td><span class="badge" [class.text-bg-success]="o.isActive" [class.text-bg-secondary]="!o.isActive">{{ o.isActive ? 'ACTIVE' : 'INACTIVE' }}</span></td>
           <td class="text-end">
             @if (canManage()) {

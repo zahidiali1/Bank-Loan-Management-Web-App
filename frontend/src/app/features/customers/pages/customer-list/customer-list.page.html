@@ -28,7 +28,7 @@
               <td>{{ c.nationalId }}</td>
               <td>{{ c.email || '—' }}</td>
               <td><span class="badge" [class.text-bg-success]="c.status==='ACTIVE'" [class.text-bg-secondary]="c.status!=='ACTIVE'">{{ c.status }}</span></td>
-              <td>{{ c.monthlyIncome }}</td>
+              <td>{{ c.monthlyIncome }} {{ currencyFor(c.country) }}</td>
               <td class="text-end">
                 @if (canEdit()) { <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/customers', c.id, 'edit']">Edit</a> }
                 @if (canArchive() && c.status==='ACTIVE') { <button class="btn btn-sm btn-outline-danger" (click)="archive(c)">Archive</button> }

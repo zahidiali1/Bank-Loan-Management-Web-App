@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CustomersService } from '../../../../core/api/customers.service';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
 import { LoanSimulationsService } from '../../../../core/api/loan-simulations.service';
+import { DEFAULT_CURRENCY, currencyForCountry } from '../../../../core/data/currencies';
 import { Customer } from '../../../../core/models/customer.model';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
 import {
@@ -34,6 +35,8 @@ export class LoanSimulatorPage {
   readonly error = signal<string | null>(null);
   readonly loading = signal(false);
   readonly comparing = signal(false);
+  readonly currency = signal(DEFAULT_CURRENCY);
+  readonly currencyFor = currencyForCountry;
 
   readonly form = this.fb.nonNullable.group({
     customerId: ['', Validators.required],
@@ -43,6 +46,7 @@ export class LoanSimulatorPage {
   });
 
   constructor() {
+    this.form.controls.customerId.valueChanges.subscribe((customerId) => this.syncCurrency(customerId));
     this.customersApi.list({ limit: 100 }).subscribe({
       next: (res) => this.customers.set(res.items.filter((c) => c.status === 'ACTIVE')),
       error: () => this.error.set('Failed to load customers.'),
@@ -155,6 +159,11 @@ export class LoanSimulatorPage {
     return reasons.length > 0
       ? reasons
       : [{ code: 'SIMULATION_ERROR', message: api?.error?.message ?? fallback }];
+  }
+
+  private syncCurrency(customerId: string): void {
+    const customer = this.customers().find((item) => item.id === customerId);
+    this.currency.set(currencyForCountry(customer?.country));
   }
 
   private simulatePayload(): { customerId: string; offerId: string; amount: string; termMonths: number } {

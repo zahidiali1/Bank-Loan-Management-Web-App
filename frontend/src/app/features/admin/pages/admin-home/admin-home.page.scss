@@ -1,0 +1,64 @@
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6c7f92;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.page-subtitle {
+  margin: 0.5rem 0 0;
+  color: #5f7285;
+  max-width: 720px;
+}
+
+.admin-tool-card {
+  border-radius: 18px;
+}
+
+.admin-tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 1.15rem;
+  color: #1d4e89;
+  background: #e7eff8;
+}
+
+.admin-tool-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.admin-tool-description {
+  margin: 0.5rem 0 0;
+  color: #5f7285;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+  }
+}

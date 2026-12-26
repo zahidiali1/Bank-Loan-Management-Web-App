@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
 import { LoanApplicationsService } from '../../../../core/api/loan-applications.service';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
+import { DEFAULT_CURRENCY, currencyForCountry } from '../../../../core/data/currencies';
 import { Customer } from '../../../../core/models/customer.model';
 import { CustomerSummary, OfferSummary } from '../../../../core/models/loan-application.model';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
@@ -30,6 +31,8 @@ export class LoanApplicationFormPage {
   readonly offers = signal<LoanOffer[]>([]);
   readonly currentCustomer = signal<CustomerSummary | null>(null);
   readonly currentOffer = signal<OfferSummary | null>(null);
+  readonly currency = signal(DEFAULT_CURRENCY);
+  readonly defaultCurrency = DEFAULT_CURRENCY;
 
   readonly form = this.fb.nonNullable.group({
     customerId: ['', Validators.required],
@@ -45,6 +48,7 @@ export class LoanApplicationFormPage {
   };
 
   constructor() {
+    this.form.controls.customerId.valueChanges.subscribe((customerId) => this.syncCurrency(customerId));
     this.customersApi.list({ status: 'ACTIVE', limit: 100 }).subscribe({
       next: (res) => this.customers.set(res.items),
       error: () => this.error.set('Failed to load customers.'),
@@ -108,6 +112,7 @@ export class LoanApplicationFormPage {
         }
         this.currentCustomer.set(loanApplication.customer);
         this.currentOffer.set(loanApplication.loanOffer);
+        this.currency.set(currencyForCountry(loanApplication.customer?.country));
         this.form.patchValue({
           customerId: loanApplication.customer?.id ?? '',
           loanOfferId: loanApplication.loanOffer?.id ?? '',
@@ -122,6 +127,11 @@ export class LoanApplicationFormPage {
         this.error.set(this.errorMessage(err, 'Failed to load loan application.'));
       },
     });
+  }
+
+  private syncCurrency(customerId: string): void {
+    const customer = this.customers().find((item) => item.id === customerId);
+    this.currency.set(currencyForCountry(customer?.country ?? this.currentCustomer()?.country));
   }
 
   private errorMessage(err: unknown, fallback: string): string {

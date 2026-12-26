@@ -8,13 +8,37 @@
     <div class="col-md-3"><label class="form-label">Type *</label><select class="form-select" formControlName="type"><option value="PERSONAL">Personal</option><option value="HOME">Home</option><option value="AUTO">Auto</option><option value="BUSINESS">Business</option></select></div>
     <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" rows="2" formControlName="description"></textarea></div>
     <div class="col-md-3"><label class="form-label">Annual interest rate (%) *</label><input class="form-control" formControlName="annualInterestRate" /></div>
-    <div class="col-md-3"><label class="form-label">Min amount *</label><input class="form-control" formControlName="minAmount" /></div>
-    <div class="col-md-3"><label class="form-label">Max amount *</label><input class="form-control" formControlName="maxAmount" /></div>
+    <div class="col-md-3">
+      <label class="form-label">Min amount *</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="minAmount" />
+        <span class="input-group-text">{{ defaultCurrency }}</span>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Max amount *</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="maxAmount" />
+        <span class="input-group-text">{{ defaultCurrency }}</span>
+      </div>
+    </div>
     <div class="col-md-3"><label class="form-label">Min term (months) *</label><input type="number" class="form-control" formControlName="minTermMonths" /></div>
     <div class="col-md-3"><label class="form-label">Max term (months) *</label><input type="number" class="form-control" formControlName="maxTermMonths" /></div>
     <div class="col-md-3"><label class="form-label">Processing fee rate (%)</label><input class="form-control" formControlName="processingFeeRate" /></div>
-    <div class="col-md-3"><label class="form-label">Processing fee fixed</label><input class="form-control" formControlName="processingFeeFixed" /></div>
-    <div class="col-md-3"><label class="form-label">Min monthly income</label><input class="form-control" formControlName="minMonthlyIncome" /></div>
+    <div class="col-md-3">
+      <label class="form-label">Processing fee fixed</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="processingFeeFixed" />
+        <span class="input-group-text">{{ defaultCurrency }}</span>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Min monthly income</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="minMonthlyIncome" />
+        <span class="input-group-text">{{ defaultCurrency }}</span>
+      </div>
+    </div>
     <div class="col-md-3"><label class="form-label">Max DTI ratio (%)</label><input class="form-control" formControlName="maxDebtToIncomeRatio" /></div>
     <div class="col-md-3"><label class="form-label">Min credit score</label><input type="number" class="form-control" formControlName="minCreditScore" /></div>
     <div class="col-md-3"><label class="form-label">Min age</label><input type="number" class="form-control" formControlName="minAge" /></div>

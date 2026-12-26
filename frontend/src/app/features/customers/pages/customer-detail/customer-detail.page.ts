@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
+import { currencyForCountry } from '../../../../core/data/currencies';
 import { Customer } from '../../../../core/models/customer.model';
 
 @Component({ selector: 'app-customer-detail-page', imports: [RouterLink], template: `
@@ -17,8 +18,8 @@ import { Customer } from '../../../../core/models/customer.model';
     <div class="col-md-4"><div class="text-secondary small">Phone</div><div>{{customer.phone || '—'}}</div></div>
     <div class="col-md-4"><div class="text-secondary small">Date of birth</div><div>{{customer.dateOfBirth}}</div></div>
     <div class="col-md-4"><div class="text-secondary small">Employment</div><div>{{customer.employmentStatus}}</div></div>
-    <div class="col-md-4"><div class="text-secondary small">Monthly income</div><div>{{customer.monthlyIncome}}</div></div>
-    <div class="col-md-4"><div class="text-secondary small">Monthly debts</div><div>{{customer.monthlyDebts}}</div></div>
+    <div class="col-md-4"><div class="text-secondary small">Monthly income</div><div>{{customer.monthlyIncome}} {{ currencyFor(customer.country) }}</div></div>
+    <div class="col-md-4"><div class="text-secondary small">Monthly debts</div><div>{{customer.monthlyDebts}} {{ currencyFor(customer.country) }}</div></div>
     <div class="col-md-4"><div class="text-secondary small">Credit score</div><div>{{customer.creditScore ?? '—'}}</div></div>
     <div class="col-md-8"><div class="text-secondary small">Address</div><div>{{customer.addressLine1}} {{customer.addressLine2 || ''}}, {{customer.city}}, {{customer.country}}</div></div>
     <div class="col-12"><div class="text-secondary small">Notes</div><div>{{customer.notes || '—'}}</div></div>
@@ -31,6 +32,7 @@ export class CustomerDetailPage {
   private readonly route = inject(ActivatedRoute);
   readonly c = signal<Customer | null>(null);
   readonly error = signal<string | null>(null);
+  readonly currencyFor = currencyForCountry;
   constructor() {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.api.get(id).subscribe({ next: (r) => this.c.set(r.customer), error: () => this.error.set('Failed to load customer.') });

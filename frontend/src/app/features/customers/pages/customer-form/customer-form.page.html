@@ -63,8 +63,20 @@
     @if (showEmployerName()) {
       <div class="col-md-4"><label class="form-label">{{ employerNameLabel() }}</label><input class="form-control" formControlName="employerName" /></div>
     }
-    <div class="col-md-4"><label class="form-label">Monthly income *</label><input class="form-control" formControlName="monthlyIncome" /></div>
-    <div class="col-md-4"><label class="form-label">Monthly debts *</label><input class="form-control" formControlName="monthlyDebts" /></div>
+    <div class="col-md-4">
+      <label class="form-label">Monthly income *</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="monthlyIncome" />
+        <span class="input-group-text">{{ currency() }}</span>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Monthly debts *</label>
+      <div class="input-group">
+        <input class="form-control" formControlName="monthlyDebts" />
+        <span class="input-group-text">{{ currency() }}</span>
+      </div>
+    </div>
     <div class="col-md-4"><label class="form-label">Credit score</label><input type="number" class="form-control" formControlName="creditScore" /></div>
     <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" rows="3" formControlName="notes"></textarea></div>
     <div class="col-12"><button class="btn btn-primary" type="submit" [disabled]="loading() || locationsLoading() || underAge()">{{ loading() ? 'Saving…' : 'Save customer' }}</button></div>

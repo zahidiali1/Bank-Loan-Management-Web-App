@@ -29,7 +29,7 @@ export interface SimulationOffer {
 }
 
 export interface SimulationResult {
-  customer: { id: string; name: string };
+  customer: { id: string; name: string; country: string };
   offer: SimulationOffer;
   eligibility: { eligible: boolean; reasons: EligibilityReason[] };
   calculation: LoanCalculation;
@@ -44,7 +44,7 @@ export interface ComparisonItem {
 }
 
 export interface ComparisonResult {
-  customer: { id: string; name: string };
+  customer: { id: string; name: string; country: string };
   amount: string;
   termMonths: number;
   items: ComparisonItem[];

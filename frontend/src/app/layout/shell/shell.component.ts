@@ -47,7 +47,7 @@ export class ShellComponent {
     { label: 'Repayments', icon: 'bi-cash-coin', route: '/loans/repayments', roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin], note: 'Phase 6' },
     { label: 'Reports', icon: 'bi-bar-chart-line', route: '/reports', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin], note: 'Phase 10' },
     { label: 'Audit log', icon: 'bi-shield-check', route: '/audit-log', roles: [UserRole.LendingManager, UserRole.Admin], note: 'Phase 9' },
-    { label: 'Administration', icon: 'bi-gear', route: '/admin', roles: [UserRole.Admin], note: 'Phase 2' },
+    { label: 'Administration', icon: 'bi-gear', route: '/admin', roles: [UserRole.Admin] },
   ];
 
   readonly visibleNavItems = () => this.navItems.filter((item) => this.auth.hasAnyRole(item.roles));

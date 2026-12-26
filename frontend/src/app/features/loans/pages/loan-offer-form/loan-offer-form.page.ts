@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
+import { DEFAULT_CURRENCY } from '../../../../core/data/currencies';
 
 @Component({
   selector: 'app-loan-offer-form-page',
@@ -17,6 +18,7 @@ export class LoanOfferFormPage {
   readonly isEdit = () => this.id() !== null;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly defaultCurrency = DEFAULT_CURRENCY;
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],

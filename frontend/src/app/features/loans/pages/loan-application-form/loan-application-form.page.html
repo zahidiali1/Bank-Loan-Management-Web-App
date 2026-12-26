@@ -56,7 +56,7 @@
         <div class="col-12">
           <div class="alert alert-light border py-2 mb-0 small">
             <strong>{{ offer.name }}</strong> · {{ offer.annualInterestRate }}% annual rate
-            · Amount {{ offer.minAmount }} – {{ offer.maxAmount }}
+            · Amount {{ offer.minAmount }} – {{ offer.maxAmount }} {{ defaultCurrency }}
             · Term {{ offer.minTermMonths }}–{{ offer.maxTermMonths }} months
             @if (offer.collateralRequired) { · <span class="text-danger">Collateral required</span> }
           </div>
@@ -71,7 +71,10 @@
 
       <div class="col-md-4">
         <label class="form-label">Requested amount *</label>
-        <input class="form-control" formControlName="requestedAmount" placeholder="e.g. 20000.00" />
+        <div class="input-group">
+          <input class="form-control" formControlName="requestedAmount" placeholder="e.g. 20000.00" />
+          <span class="input-group-text">{{ currency() }}</span>
+        </div>
         @if (form.controls.requestedAmount.touched && form.controls.requestedAmount.invalid) {
           <div class="text-danger small">Enter a positive amount with up to 2 decimals.</div>
         }
