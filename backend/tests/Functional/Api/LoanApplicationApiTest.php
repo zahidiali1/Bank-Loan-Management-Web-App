@@ -150,6 +150,52 @@ final class LoanApplicationApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(409);
     }
 
+    public function testApplicationCurrencyDefaultsValidatesAndPersists(): void
+    {
+        $this->createUser('officer@bank.local', AppUser::ROLE_LOAN_OFFICER);
+        $token = $this->login('officer@bank.local');
+        $officer = $this->user('officer@bank.local');
+        $customer = $this->createCustomer($officer);
+        $offer = $this->createOffer('Personal Flex');
+
+        $default = $this->createApplication($token, $customer, $offer);
+        self::assertSame('MAD', $default['currency']);
+
+        $manual = $this->createApplication($token, $customer, $offer, ['currency' => 'eur']);
+        self::assertSame('EUR', $manual['currency']);
+
+        $this->json('POST', '/api/loan-applications', [
+            'customerId' => (string) $customer->getId(),
+            'loanOfferId' => (string) $offer->getId(),
+            'requestedAmount' => '20000.00',
+            'requestedTermMonths' => 24,
+            'purpose' => 'Home renovation',
+            'currency' => 'EURO',
+        ], $token);
+        self::assertResponseStatusCodeSame(422);
+        self::assertArrayHasKey('currency', $this->decode()['errors']);
+
+        $id = $manual['id'];
+        $this->json('PUT', '/api/loan-applications/'.$id, ['currency' => 'gbp'], $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame('GBP', $this->decode()['loanApplication']['currency']);
+
+        $this->json('PUT', '/api/loan-applications/'.$id, ['currency' => '12'], $token);
+        self::assertResponseStatusCodeSame(422);
+        self::assertArrayHasKey('currency', $this->decode()['errors']);
+
+        $this->client->request('GET', '/api/loan-applications/'.$id, server: $this->authHeaders($token));
+        self::assertResponseIsSuccessful();
+        self::assertSame('GBP', $this->decode()['loanApplication']['currency']);
+
+        $this->json('POST', '/api/loan-applications/'.$id.'/submit', [], $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame('GBP', $this->decode()['loanApplication']['currency']);
+
+        $this->json('PUT', '/api/loan-applications/'.$id, ['currency' => 'USD'], $token);
+        self::assertResponseStatusCodeSame(409);
+    }
+
     public function testRejectionRequiresReasonAndIsTerminal(): void
     {
         $this->createUser('officer@bank.local', AppUser::ROLE_LOAN_OFFICER);

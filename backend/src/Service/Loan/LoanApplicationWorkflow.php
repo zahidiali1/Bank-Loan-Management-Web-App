@@ -35,6 +35,7 @@ final class LoanApplicationWorkflow
         string $amount,
         int $termMonths,
         string $purpose,
+        string $currency = 'MAD',
     ): LoanApplication {
         $application = new LoanApplication();
         $application->setReference($this->applications->nextReference(new \DateTimeImmutable()));
@@ -42,6 +43,7 @@ final class LoanApplicationWorkflow
         $application->setLoanOffer($offer);
         $application->setSubmittedBy($actor);
         $application->setRequestedAmount($amount);
+        $application->setCurrency($currency);
         $application->setRequestedTermMonths($termMonths);
         $application->setPurpose($purpose);
         $application->refreshSnapshots();
@@ -58,11 +60,15 @@ final class LoanApplicationWorkflow
         string $amount,
         int $termMonths,
         string $purpose,
+        ?string $currency = null,
     ): void {
         $this->assertStatus($application, [LoanApplication::STATUS_DRAFT], 'Only draft applications can be modified.');
 
         $application->setLoanOffer($offer);
         $application->setRequestedAmount($amount);
+        if ($currency !== null) {
+            $application->setCurrency($currency);
+        }
         $application->setRequestedTermMonths($termMonths);
         $application->setPurpose($purpose);
         $application->refreshSnapshots();

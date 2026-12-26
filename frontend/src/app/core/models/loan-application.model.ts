@@ -99,6 +99,7 @@ export interface LoanApplicationSummary {
   customer: CustomerSummary | null;
   loanOffer: OfferSummary | null;
   requestedAmount: string;
+  currency: string;
   requestedTermMonths: number;
   purpose: string;
   monthlyIncomeSnapshot: string;
@@ -180,6 +181,7 @@ export interface LoanApplicationPayload {
   customerId?: string;
   loanOfferId: string;
   requestedAmount: string;
+  currency?: string;
   requestedTermMonths: number;
   purpose: string;
 }

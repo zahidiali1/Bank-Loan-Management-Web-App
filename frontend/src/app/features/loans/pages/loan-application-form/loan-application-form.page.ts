@@ -4,15 +4,26 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
 import { LoanApplicationsService } from '../../../../core/api/loan-applications.service';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
-import { DEFAULT_CURRENCY, currencyForCountry } from '../../../../core/data/currencies';
+import {
+  CURRENCIES,
+  CurrencyOption,
+  DEFAULT_CURRENCY,
+  currencyForCountry,
+  currencyName,
+  isKnownCurrency,
+  lookupCurrencyForCountry,
+} from '../../../../core/data/currencies';
 import { Customer } from '../../../../core/models/customer.model';
 import { CustomerSummary, OfferSummary } from '../../../../core/models/loan-application.model';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
+
+type ApplicationCurrencyMode = 'NATIONALITY' | 'MANUAL';
 
 @Component({
   selector: 'app-loan-application-form-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './loan-application-form.page.html',
+  styleUrl: './loan-application-form.page.scss',
 })
 export class LoanApplicationFormPage {
   private readonly fb = inject(FormBuilder);
@@ -32,7 +43,12 @@ export class LoanApplicationFormPage {
   readonly currentCustomer = signal<CustomerSummary | null>(null);
   readonly currentOffer = signal<OfferSummary | null>(null);
   readonly currency = signal(DEFAULT_CURRENCY);
+  readonly currencyMode = signal<ApplicationCurrencyMode>('NATIONALITY');
+  readonly nationalityCurrency = signal(DEFAULT_CURRENCY);
+  readonly nationalityCurrencyHint = signal("Select a customer to use their country's currency.");
+  readonly currencyOptions: readonly CurrencyOption[] = CURRENCIES;
   readonly defaultCurrency = DEFAULT_CURRENCY;
+  readonly isKnownCurrency = isKnownCurrency;
 
   readonly form = this.fb.nonNullable.group({
     customerId: ['', Validators.required],
@@ -48,9 +64,12 @@ export class LoanApplicationFormPage {
   };
 
   constructor() {
-    this.form.controls.customerId.valueChanges.subscribe((customerId) => this.syncCurrency(customerId));
+    this.form.controls.customerId.valueChanges.subscribe((customerId) => this.syncCustomerCurrency(customerId));
     this.customersApi.list({ status: 'ACTIVE', limit: 100 }).subscribe({
-      next: (res) => this.customers.set(res.items),
+      next: (res) => {
+        this.customers.set(res.items);
+        this.syncCustomerCurrency(this.form.controls.customerId.value);
+      },
       error: () => this.error.set('Failed to load customers.'),
     });
     this.offersApi.list({ active: 'true', limit: 100 }).subscribe({
@@ -68,6 +87,20 @@ export class LoanApplicationFormPage {
     return this.offers().some((offer) => offer.id === offerId);
   }
 
+  setCurrencyMode(mode: ApplicationCurrencyMode): void {
+    this.currencyMode.set(mode);
+    if (mode === 'NATIONALITY' || !isKnownCurrency(this.currency())) {
+      this.currency.set(this.nationalityCurrency());
+    }
+  }
+
+  onManualCurrencyChange(event: Event): void {
+    const code = ((event.target as HTMLSelectElement).value ?? '').trim().toUpperCase();
+    if (isKnownCurrency(code)) {
+      this.currency.set(code);
+    }
+  }
+
   save(): void {
     this.error.set(null);
     if (this.form.invalid) {
@@ -80,6 +113,7 @@ export class LoanApplicationFormPage {
       customerId: raw.customerId,
       loanOfferId: raw.loanOfferId,
       requestedAmount: raw.requestedAmount.trim(),
+      currency: this.currencyMode() === 'NATIONALITY' ? this.nationalityCurrency() : this.currency(),
       requestedTermMonths: Number(raw.requestedTermMonths),
       purpose: raw.purpose.trim(),
     };
@@ -112,7 +146,6 @@ export class LoanApplicationFormPage {
         }
         this.currentCustomer.set(loanApplication.customer);
         this.currentOffer.set(loanApplication.loanOffer);
-        this.currency.set(currencyForCountry(loanApplication.customer?.country));
         this.form.patchValue({
           customerId: loanApplication.customer?.id ?? '',
           loanOfferId: loanApplication.loanOffer?.id ?? '',
@@ -121,6 +154,10 @@ export class LoanApplicationFormPage {
           purpose: loanApplication.purpose,
         });
         this.form.controls.customerId.disable();
+        this.syncCustomerCurrency(loanApplication.customer?.id ?? '');
+        const savedCurrency = (loanApplication.currency || DEFAULT_CURRENCY).trim().toUpperCase();
+        this.currencyMode.set(savedCurrency === this.nationalityCurrency() ? 'NATIONALITY' : 'MANUAL');
+        this.currency.set(savedCurrency);
       },
       error: (err) => {
         this.loading.set(false);
@@ -129,9 +166,28 @@ export class LoanApplicationFormPage {
     });
   }
 
-  private syncCurrency(customerId: string): void {
-    const customer = this.customers().find((item) => item.id === customerId);
-    this.currency.set(currencyForCountry(customer?.country ?? this.currentCustomer()?.country));
+  private syncCustomerCurrency(customerId: string): void {
+    const selected = this.customers().find((item) => item.id === customerId)
+      ?? (this.currentCustomer()?.id === customerId ? this.currentCustomer() : null);
+    const country = (selected?.country ?? '').trim();
+    const derived = currencyForCountry(country);
+    this.nationalityCurrency.set(derived);
+
+    if (customerId === '' || !selected) {
+      this.nationalityCurrencyHint.set("Select a customer to use their country's currency.");
+    } else if (country === '') {
+      this.nationalityCurrencyHint.set(`No country on file for this customer — using ${derived}.`);
+    } else if (lookupCurrencyForCountry(country)) {
+      this.nationalityCurrencyHint.set(
+        `Based on customer country "${country}" → ${derived} (${currencyName(derived)}).`,
+      );
+    } else {
+      this.nationalityCurrencyHint.set(`No currency mapped for "${country}" — using ${derived}.`);
+    }
+
+    if (this.currencyMode() === 'NATIONALITY') {
+      this.currency.set(derived);
+    }
   }
 
   private errorMessage(err: unknown, fallback: string): string {

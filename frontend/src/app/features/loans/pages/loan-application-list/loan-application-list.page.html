@@ -49,7 +49,7 @@
               <td>{{ item.customer?.fullName || '—' }}</td>
               <td>{{ item.loanOffer?.name || '—' }}</td>
               <td>
-                <div>{{ item.requestedAmount }} {{ currencyFor(item.customer?.country) }}</div>
+                <div>{{ item.requestedAmount }} {{ item.currency }}</div>
                 <div class="small text-secondary">{{ item.requestedTermMonths }} months</div>
               </td>
               <td>{{ item.purpose }}</td>

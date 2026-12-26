@@ -151,17 +151,19 @@ final class LoanApplicationController extends AbstractController
             $purpose = $this->purposeString($p['purpose'], $errors);
         }
 
+        $currency = $this->normalizeCurrency($p['currency'] ?? null, $errors);
+
         if ($offer instanceof LoanOffer && $amount !== null && $term !== null) {
             $errors += $this->rangeErrors($amount, $term, $offer);
         }
         if ($errors !== []) {
             return $this->validationError($errors);
         }
-        if (!$customer instanceof Customer || !$offer instanceof LoanOffer || $amount === null || $term === null || $purpose === null) {
+        if (!$customer instanceof Customer || !$offer instanceof LoanOffer || $amount === null || $term === null || $purpose === null || $currency === null) {
             return $this->error('Unable to create application.', 422);
         }
 
-        $application = $this->workflow->createDraft($customer, $offer, $user, $amount, $term, $purpose);
+        $application = $this->workflow->createDraft($customer, $offer, $user, $amount, $term, $purpose, $currency);
 
         return new JsonResponse(['loanApplication' => $this->serializeDetail($application)], 201);
     }
@@ -227,6 +229,14 @@ final class LoanApplicationController extends AbstractController
             }
         }
 
+        $currency = $application->getCurrency();
+        if (array_key_exists('currency', $p)) {
+            $parsedCurrency = $this->normalizeCurrency($p['currency'], $errors);
+            if ($parsedCurrency !== null) {
+                $currency = $parsedCurrency;
+            }
+        }
+
         if ($errors === [] && $offer instanceof LoanOffer) {
             $errors += $this->rangeErrors($amount, $term, $offer);
         }
@@ -237,7 +247,7 @@ final class LoanApplicationController extends AbstractController
             return $this->error('Loan offer not found.', 422);
         }
 
-        $this->workflow->updateDraft($application, $offer, $amount, $term, $purpose);
+        $this->workflow->updateDraft($application, $offer, $amount, $term, $purpose, $currency);
 
         return new JsonResponse(['loanApplication' => $this->serializeDetail($application)]);
     }
@@ -640,6 +650,20 @@ final class LoanApplicationController extends AbstractController
      * @param array<string, mixed> $p
      * @return array{0: array<string, string[]>, 1: array<string, mixed>}
      */
+    private function normalizeCurrency(mixed $value, array &$errors): ?string
+    {
+        if ($value === null || $value === '') {
+            return 'MAD';
+        }
+        if (!is_string($value) || !preg_match('/^[A-Za-z]{3}$/', trim($value))) {
+            $errors['currency'][] = 'Currency must be a 3-letter code.';
+
+            return null;
+        }
+
+        return strtoupper(trim($value));
+    }
+
     private function normalizeCollateral(array $p, bool $isCreate): array
     {
         $errors = [];
@@ -726,6 +750,7 @@ final class LoanApplicationController extends AbstractController
             'customer' => $a->getCustomer() instanceof Customer ? $this->customerSummary($a->getCustomer()) : null,
             'loanOffer' => $a->getLoanOffer() instanceof LoanOffer ? $this->offerSummary($a->getLoanOffer()) : null,
             'requestedAmount' => $this->money($a->getRequestedAmount()),
+            'currency' => $a->getCurrency(),
             'requestedTermMonths' => $a->getRequestedTermMonths(),
             'purpose' => $a->getPurpose(),
             'monthlyIncomeSnapshot' => $this->money($a->getMonthlyIncomeSnapshot()),

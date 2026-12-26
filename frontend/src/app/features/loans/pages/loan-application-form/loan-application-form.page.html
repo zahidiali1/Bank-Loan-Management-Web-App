@@ -96,6 +96,40 @@
         }
       </div>
 
+      <div class="col-12">
+        <label class="form-label d-block">Currency *</label>
+        <div class="d-flex flex-wrap gap-3 mb-2">
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="radio" name="applicationCurrencyMode" id="applicationCurrencyNationality"
+                   value="NATIONALITY" [checked]="currencyMode() === 'NATIONALITY'"
+                   (change)="setCurrencyMode('NATIONALITY')" />
+            <label class="form-check-label" for="applicationCurrencyNationality">Based on nationality</label>
+          </div>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="radio" name="applicationCurrencyMode" id="applicationCurrencyManual"
+                   value="MANUAL" [checked]="currencyMode() === 'MANUAL'"
+                   (change)="setCurrencyMode('MANUAL')" />
+            <label class="form-check-label" for="applicationCurrencyManual">Manual</label>
+          </div>
+        </div>
+        <div class="application-currency-control">
+          @if (currencyMode() === 'NATIONALITY') {
+            <input class="form-control" [value]="currency()" readonly aria-label="Currency based on nationality" />
+            <div class="form-text">{{ nationalityCurrencyHint() }}</div>
+          } @else {
+            <select class="form-select" aria-label="Manual currency" [value]="currency()" (change)="onManualCurrencyChange($event)">
+              @if (!isKnownCurrency(currency())) {
+                <option [value]="currency()">{{ currency() }}</option>
+              }
+              @for (cur of currencyOptions; track cur.code) {
+                <option [value]="cur.code" [selected]="cur.code === currency()">{{ cur.code }} — {{ cur.name }}</option>
+              }
+            </select>
+            <div class="form-text">Choose from world currencies.</div>
+          }
+        </div>
+      </div>
+
       <div class="col-12 d-flex gap-2">
         <button class="btn btn-primary" type="submit" [disabled]="saving() || loading()">
           {{ saving() ? 'Saving…' : (isEdit() ? 'Save changes' : 'Create draft') }}

@@ -81,6 +81,10 @@ class LoanApplication
     #[Assert\Positive]
     private string $requestedAmount = '0.00';
 
+    #[ORM\Column(length: 3, options: ['default' => 'MAD'])]
+    #[Assert\Regex(pattern: '/^[A-Z]{3}$/', message: 'Currency must be a 3-letter code.')]
+    private string $currency = 'MAD';
+
     #[ORM\Column(type: Types::SMALLINT)]
     #[Assert\Positive]
     private int $requestedTermMonths = 1;
@@ -213,6 +217,15 @@ class LoanApplication
     public function setRequestedAmount(string $requestedAmount): self
     {
         $this->requestedAmount = $requestedAmount;
+        return $this;
+    }
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+    public function setCurrency(string $currency): self
+    {
+        $this->currency = strtoupper(trim($currency));
         return $this;
     }
     public function getRequestedTermMonths(): int
