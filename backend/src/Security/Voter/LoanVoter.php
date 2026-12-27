@@ -18,10 +18,18 @@ final class LoanVoter extends Voter
     public const REVIEW = 'LOAN_REVIEW';
     public const APPROVE = 'LOAN_APPROVE';
     public const DISBURSE = 'LOAN_DISBURSE';
+    public const REPAY = 'LOAN_REPAY';
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [self::VIEW, self::CREATE, self::REVIEW, self::APPROVE, self::DISBURSE], true);
+        return in_array($attribute, [
+            self::VIEW,
+            self::CREATE,
+            self::REVIEW,
+            self::APPROVE,
+            self::DISBURSE,
+            self::REPAY,
+        ], true);
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
@@ -43,6 +51,11 @@ final class LoanVoter extends Voter
             self::CREATE => in_array($role, [AppUser::ROLE_LOAN_OFFICER, AppUser::ROLE_ADMIN], true),
             self::REVIEW => in_array($role, [AppUser::ROLE_CREDIT_ANALYST, AppUser::ROLE_ADMIN], true),
             self::APPROVE, self::DISBURSE => in_array($role, [AppUser::ROLE_LENDING_MANAGER, AppUser::ROLE_ADMIN], true),
+            self::REPAY => in_array($role, [
+                AppUser::ROLE_LOAN_OFFICER,
+                AppUser::ROLE_LENDING_MANAGER,
+                AppUser::ROLE_ADMIN,
+            ], true),
             default => false,
         };
     }

@@ -1,0 +1,274 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Loan</p>
+    <h2 class="page-title">{{ loan()?.reference || 'Loan' }}</h2>
+    @if (loan(); as l) {
+      <p class="page-subtitle">
+        {{ l.customer?.fullName || 'Customer' }} · {{ l.loanOffer?.name || 'Loan offer' }}
+      </p>
+    }
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    @if (loan()?.application; as application) {
+      <a class="btn btn-outline-secondary" [routerLink]="['/loans/applications', application.id]">View application</a>
+    }
+    <a routerLink="/loans/loans" class="btn btn-outline-secondary">Back to loans</a>
+  </div>
+</section>
+
+@if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+@if (success()) { <div class="alert alert-success py-2">{{ success() }}</div> }
+
+@if (loan(); as l) {
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge" [ngClass]="loanStatusBadge[l.status]">{{ loanStatusLabels[l.status] }}</span>
+            <span class="small text-secondary">Disbursed {{ l.disbursedAt | date: 'medium' }}</span>
+          </div>
+          <h3 class="h5 mb-1">
+            <a [routerLink]="['/customers', l.customer?.id]" class="text-decoration-none">{{ l.customer?.fullName || 'Customer' }}</a>
+          </h3>
+          <div class="small text-secondary">
+            {{ l.customer?.nationalId || '—' }} · {{ l.loanOffer?.name || 'Loan offer' }}
+            @if (l.application) { · Application <a [routerLink]="['/loans/applications', l.application.id]">{{ l.application.reference }}</a> }
+          </div>
+        </div>
+        <div class="text-lg-end">
+          <div class="small text-secondary">Outstanding total</div>
+          <div class="fw-semibold fs-4">{{ outstandingTotal() }} <span class="fs-6 text-secondary">{{ l.currency }}</span></div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Principal</div>
+          <div class="fw-semibold">{{ l.principalAmount }} {{ l.currency }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Outstanding principal</div>
+          <div class="fw-semibold">{{ l.outstandingPrincipal }} {{ l.currency }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Outstanding interest</div>
+          <div class="fw-semibold">{{ l.outstandingInterest }} {{ l.currency }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Outstanding fees</div>
+          <div class="fw-semibold">{{ l.outstandingFees }} {{ l.currency }}</div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Annual interest rate</div>
+          <div class="fw-semibold">{{ l.annualInterestRate }}%</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Term</div>
+          <div class="fw-semibold">{{ l.termMonths }} months · {{ paymentMethodLabels[l.paymentMethod] || l.paymentMethod }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Monthly payment</div>
+          <div class="fw-semibold">{{ l.monthlyPayment }} {{ l.currency }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Next due date</div>
+          <div class="fw-semibold">{{ l.nextDueDate || '—' }}</div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Total interest</div>
+          <div class="fw-semibold">{{ l.totalInterest }} {{ l.currency }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Total cost</div>
+          <div class="fw-semibold">{{ l.totalCost }} {{ l.currency }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Disbursed by</div>
+          <div class="fw-semibold">{{ l.disbursedBy?.fullName || '—' }}</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="small text-secondary">Closed at</div>
+          <div class="fw-semibold">{{ l.closedAt ? (l.closedAt | date: 'medium') : '—' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (l.permissions.canRecordRepayment) {
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="mb-0">Record repayment</h5>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="fillFullOutstanding()">
+            Use full outstanding ({{ outstandingTotal() }} {{ l.currency }})
+          </button>
+        </div>
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="repaymentAmount">Amount *</label>
+            <div class="input-group">
+              <input id="repaymentAmount" class="form-control" inputmode="decimal" placeholder="e.g. 1250.00"
+                     [ngModel]="repaymentAmount()" (ngModelChange)="repaymentAmount.set($event)" />
+              <span class="input-group-text">{{ l.currency }}</span>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-2">
+            <label class="form-label" for="repaymentMethod">Method *</label>
+            <select id="repaymentMethod" class="form-select"
+                    [ngModel]="repaymentMethod()" (ngModelChange)="repaymentMethod.set($event)">
+              @for (m of methods; track m) { <option [value]="m">{{ methodLabels[m] }}</option> }
+            </select>
+          </div>
+          <div class="col-sm-6 col-lg-2">
+            <label class="form-label" for="repaymentDate">Payment date</label>
+            <input id="repaymentDate" type="date" class="form-control"
+                   [ngModel]="repaymentDate()" (ngModelChange)="repaymentDate.set($event)" />
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="repaymentNote">Note</label>
+            <input id="repaymentNote" class="form-control" maxlength="255" placeholder="Optional note..."
+                   [ngModel]="repaymentNote()" (ngModelChange)="repaymentNote.set($event)" />
+          </div>
+          <div class="col-lg-2 d-grid">
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="recordRepayment()">
+              Record repayment
+            </button>
+          </div>
+        </div>
+        <div class="small text-secondary mt-2">
+          Payments are applied oldest installment first: fees, then interest, then principal. Overpayments are tracked as unallocated.
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h5 class="mb-3">Repayment schedule</h5>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Due date</th>
+              <th>Principal</th>
+              <th>Interest</th>
+              <th>Fees</th>
+              <th>Total</th>
+              <th>Paid</th>
+              <th>Remaining</th>
+              <th>Status</th>
+              <th>Paid at</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of l.installments; track i.id) {
+              <tr>
+                <td>{{ i.sequenceNumber }}</td>
+                <td>{{ i.dueDate }}</td>
+                <td>{{ i.principalDue }}</td>
+                <td>{{ i.interestDue }}</td>
+                <td>{{ i.feeDue }}</td>
+                <td class="fw-semibold">{{ i.totalDue }}</td>
+                <td>{{ paidTotal(i) }}</td>
+                <td class="fw-semibold">{{ i.remainingDue }}</td>
+                <td>
+                  <span class="badge" [ngClass]="installmentStatusBadge[i.status]">{{ installmentStatusLabels[i.status] }}</span>
+                  @if (i.daysOverdue > 0) {
+                    <div class="small text-danger mt-1">{{ i.daysOverdue }} day(s) overdue</div>
+                  }
+                </td>
+                <td class="small text-secondary">{{ i.paidAt ? (i.paidAt | date: 'mediumDate') : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h5 class="mb-3">Collateral</h5>
+      @if (l.collaterals.length === 0) {
+        <p class="text-secondary mb-0">No collateral linked to this loan.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Estimated value</th>
+                <th>Status</th>
+                <th>Pledged</th>
+                <th>Released</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of l.collaterals; track c.id) {
+                <tr>
+                  <td>{{ collateralTypeLabels[c.type] || c.type }}</td>
+                  <td>{{ c.description }}</td>
+                  <td>{{ c.estimatedValue }} {{ c.currency }}</td>
+                  <td><span class="badge" [ngClass]="collateralStatusBadge[c.status] || 'text-bg-secondary'">{{ collateralStatusLabels[c.status] || c.status }}</span></td>
+                  <td>{{ c.pledgedAt }}</td>
+                  <td>{{ c.releasedAt || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <h5 class="mb-3">Repayments</h5>
+      @if (l.repayments.length === 0) {
+        <p class="text-secondary mb-0">No repayments recorded yet.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Receipt</th>
+                <th>Payment date</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Principal</th>
+                <th>Interest</th>
+                <th>Fees</th>
+                <th>Unallocated</th>
+                <th>Recorded by</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of l.repayments; track r.id) {
+                <tr>
+                  <td class="fw-semibold">{{ r.reference }}</td>
+                  <td>{{ r.paymentDate }}</td>
+                  <td>{{ methodLabels[r.method] || r.method }}</td>
+                  <td class="fw-semibold">{{ r.amount }} {{ l.currency }}</td>
+                  <td>{{ r.principalAllocated }}</td>
+                  <td>{{ r.interestAllocated }}</td>
+                  <td>{{ r.feeAllocated }}</td>
+                  <td>{{ r.unallocatedAmount }}</td>
+                  <td>{{ r.recordedBy?.fullName || '—' }}</td>
+                  <td class="small text-secondary">{{ r.note || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+} @else if (loading()) {
+  <p class="text-secondary">Loading...</p>
+}

@@ -58,6 +58,11 @@
               <i class="bi bi-x-circle me-1"></i>Reject
             </button>
           }
+          @if (a.permissions.canDisburse) {
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="disburse()">
+              <i class="bi bi-cash-stack me-1"></i>Disburse loan
+            </button>
+          }
         </div>
       </div>
 
@@ -82,6 +87,51 @@
       }
     </div>
   </div>
+
+  @if (a.loan; as loan) {
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h5 class="mb-1">Disbursed loan</h5>
+            <div class="small text-secondary">{{ loan.reference }} · {{ loan.loanOffer?.name || 'Loan' }}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge" [ngClass]="loanStatusBadge[loan.status]">{{ loanStatusLabels[loan.status] }}</span>
+            <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/loans', loan.id]">
+              <i class="bi bi-bank me-1"></i>Open loan
+            </a>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-sm-6 col-lg-3">
+            <div class="small text-secondary">Principal</div>
+            <div class="fw-semibold">{{ loan.principalAmount }} {{ loan.currency }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="small text-secondary">Outstanding principal</div>
+            <div class="fw-semibold">{{ loan.outstandingPrincipal }} {{ loan.currency }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="small text-secondary">Monthly payment</div>
+            <div class="fw-semibold">{{ loan.monthlyPayment }} {{ loan.currency }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="small text-secondary">Next due date</div>
+            <div class="fw-semibold">{{ loan.nextDueDate || '—' }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="small text-secondary">Disbursed at</div>
+            <div>{{ loan.disbursedAt | date: 'medium' }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="small text-secondary">Disbursed by</div>
+            <div>{{ loan.disbursedBy?.fullName || '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (a.permissions.canRecommend) {
     <div class="card border-0 shadow-sm mb-4">

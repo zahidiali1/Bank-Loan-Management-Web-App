@@ -33,8 +33,29 @@ final class AmortizationService
         int $termMonths,
         ?\DateTimeImmutable $startDate = null,
     ): array {
+        return $this->scheduleForRate($offer->getAnnualInterestRate(), $amount, $termMonths, $startDate);
+    }
+
+    /**
+     * Builds the schedule from a frozen annual rate (used when disbursing a loan).
+     *
+     * @return list<array{
+     *     sequenceNumber: int,
+     *     dueDate: string,
+     *     principalDue: string,
+     *     interestDue: string,
+     *     totalDue: string,
+     *     remainingBalance: string
+     * }>
+     */
+    public function scheduleForRate(
+        string $annualInterestRate,
+        string $amount,
+        int $termMonths,
+        ?\DateTimeImmutable $startDate = null,
+    ): array {
         $principal = BigDecimal::of($amount)->toScale(2, RoundingMode::HalfUp);
-        $monthlyRate = $this->calculator->monthlyRate($offer);
+        $monthlyRate = $this->calculator->monthlyRateForAnnualRate($annualInterestRate);
         $payment = $this->calculator->payment($principal, $monthlyRate, $termMonths);
         $balance = $principal;
         $start = $startDate ?? new \DateTimeImmutable();

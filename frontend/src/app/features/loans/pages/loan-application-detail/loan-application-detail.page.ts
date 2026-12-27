@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { LoanApplicationsService } from '../../../../core/api/loan-applications.service';
+import { LOAN_STATUS_BADGE, LOAN_STATUS_LABELS } from '../../../../core/models/loan.model';
 import {
   CURRENCIES,
   CurrencyOption,
@@ -105,6 +106,8 @@ export class LoanApplicationDetailPage {
 
   readonly statusLabels = LOAN_APPLICATION_STATUS_LABELS;
   readonly statusBadge = LOAN_APPLICATION_STATUS_BADGE;
+  readonly loanStatusLabels = LOAN_STATUS_LABELS;
+  readonly loanStatusBadge = LOAN_STATUS_BADGE;
   readonly commentLabels = COMMENT_TYPE_LABELS;
   readonly commentBadge = COMMENT_TYPE_BADGE;
   readonly collateralTypes = COLLATERAL_TYPES;
@@ -207,6 +210,19 @@ export class LoanApplicationDetailPage {
         this.apply(res, 'Application rejected.');
       },
       error: (err) => this.fail(err, 'Failed to reject application.'),
+    });
+  }
+
+  disburse(): void {
+    if (!confirm('Disburse this loan? This creates the loan account and repayment schedule and cannot be undone.')) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.api.disburse(this.applicationId).subscribe({
+      next: (res) => {
+        this.apply(res, `Loan ${res.loan.reference} disbursed.`);
+      },
+      error: (err) => this.fail(err, 'Failed to disburse loan.'),
     });
   }
 

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PagedResponse } from '../models/customer.model';
+import { LoanDetail } from '../models/loan.model';
 import {
   CollateralPayload,
   LoanApplicationDetail,
@@ -13,6 +14,11 @@ import {
 
 interface ApplicationResponse {
   loanApplication: LoanApplicationDetail;
+}
+
+export interface DisburseResponse {
+  loanApplication: LoanApplicationDetail;
+  loan: LoanDetail;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -64,6 +70,10 @@ export class LoanApplicationsService {
 
   reject(id: string, reason: string): Observable<ApplicationResponse> {
     return this.http.post<ApplicationResponse>(`${this.base}/${id}/reject`, { reason });
+  }
+
+  disburse(id: string): Observable<DisburseResponse> {
+    return this.http.post<DisburseResponse>(`${this.base}/${id}/disburse`, {});
   }
 
   addComment(id: string, body: string): Observable<ApplicationResponse> {

@@ -21,6 +21,7 @@ final class LoanVoterTest extends TestCase
         self::assertSame(-1, $voter->vote($token, null, [LoanVoter::REVIEW]));
         self::assertSame(-1, $voter->vote($token, null, [LoanVoter::APPROVE]));
         self::assertSame(-1, $voter->vote($token, null, [LoanVoter::DISBURSE]));
+        self::assertSame(1, $voter->vote($token, null, [LoanVoter::REPAY]));
     }
 
     public function testCreditAnalystPermissions(): void
@@ -32,6 +33,7 @@ final class LoanVoterTest extends TestCase
         self::assertSame(-1, $voter->vote($token, null, [LoanVoter::CREATE]));
         self::assertSame(1, $voter->vote($token, null, [LoanVoter::REVIEW]));
         self::assertSame(-1, $voter->vote($token, null, [LoanVoter::APPROVE]));
+        self::assertSame(-1, $voter->vote($token, null, [LoanVoter::REPAY]));
     }
 
     public function testManagerPermissions(): void
@@ -41,6 +43,7 @@ final class LoanVoterTest extends TestCase
 
         self::assertSame(1, $voter->vote($token, null, [LoanVoter::APPROVE]));
         self::assertSame(1, $voter->vote($token, null, [LoanVoter::DISBURSE]));
+        self::assertSame(1, $voter->vote($token, null, [LoanVoter::REPAY]));
         self::assertSame(-1, $voter->vote($token, null, [LoanVoter::CREATE]));
     }
 

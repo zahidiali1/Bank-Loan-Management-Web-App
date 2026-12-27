@@ -19,6 +19,8 @@ use App\Service\Loan\EligibilityService;
 use App\Service\Loan\Exception\WorkflowException;
 use App\Service\Loan\LoanApplicationWorkflow;
 use App\Service\Loan\LoanCalculator;
+use App\Service\Loan\LoanDisbursementService;
+use App\Service\Loan\LoanSerializer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +39,8 @@ final class LoanApplicationController extends AbstractController
         private readonly LoanApplicationWorkflow $workflow,
         private readonly LoanCalculator $calculator,
         private readonly EligibilityService $eligibility,
+        private readonly LoanDisbursementService $disbursements,
+        private readonly LoanSerializer $loanSerializer,
     ) {
     }
 
@@ -397,6 +401,32 @@ final class LoanApplicationController extends AbstractController
         }
 
         return $this->runAction($application, fn () => $this->workflow->reject($application, $user, $reason));
+    }
+
+    #[Route('/{id}/disburse', name: 'api_loan_applications_disburse', methods: ['POST'])]
+    public function disburse(string $id): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(LoanApplicationVoter::APPROVE);
+
+        $application = $this->findOr404($id);
+        if ($application instanceof JsonResponse) {
+            return $application;
+        }
+        $user = $this->currentUser();
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        try {
+            $loan = $this->disbursements->disburse($application, $user);
+        } catch (WorkflowException $e) {
+            return $this->error($e->getMessage(), 409);
+        }
+
+        return new JsonResponse([
+            'loanApplication' => $this->serializeDetail($application),
+            'loan' => $this->loanSerializer->detail($loan),
+        ], 201);
     }
 
     #[Route('/{id}/comments', name: 'api_loan_applications_comment', methods: ['POST'])]
@@ -815,6 +845,7 @@ final class LoanApplicationController extends AbstractController
             $a->getCollaterals()->toArray(),
         ));
         $data['permissions'] = $this->permissions($a);
+        $data['loan'] = $a->getLoan() !== null ? $this->loanSerializer->summary($a->getLoan()) : null;
 
         return $data;
     }
@@ -840,6 +871,8 @@ final class LoanApplicationController extends AbstractController
                 LoanApplication::STATUS_SUBMITTED,
                 LoanApplication::STATUS_UNDER_REVIEW,
             ], true),
+            'canDisburse' => $canDecide && $status === LoanApplication::STATUS_APPROVED
+                && $a->getLoan() === null,
             'canComment' => $this->isGranted(LoanApplicationVoter::COMMENT, $a),
             'canManageCollateral' => $this->isGranted(LoanApplicationVoter::COLLATERAL, $a) && in_array($status, [
                 LoanApplication::STATUS_DRAFT,

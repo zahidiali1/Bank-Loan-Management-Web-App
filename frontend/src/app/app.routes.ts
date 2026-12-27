@@ -136,6 +136,27 @@ export const routes: Routes = [
         title: 'Loan application',
       },
       {
+        path: 'loans/loans',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/loan-list/loan-list.page').then((m) => m.LoanListPage),
+        title: 'Loans',
+      },
+      {
+        path: 'loans/loans/:id',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/loan-detail/loan-detail.page').then((m) => m.LoanDetailPage),
+        title: 'Loan details',
+      },
+      {
+        path: 'loans/repayments',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () => import('./features/loans/pages/repayment-list/repayment-list.page').then((m) => m.RepaymentListPage),
+        title: 'Repayments',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: [UserRole.Admin] },

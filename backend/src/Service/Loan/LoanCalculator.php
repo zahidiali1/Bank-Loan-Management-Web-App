@@ -51,7 +51,12 @@ final class LoanCalculator
 
     public function monthlyRate(LoanOffer $offer): BigDecimal
     {
-        return BigDecimal::of($offer->getAnnualInterestRate())
+        return $this->monthlyRateForAnnualRate($offer->getAnnualInterestRate());
+    }
+
+    public function monthlyRateForAnnualRate(string $annualInterestRate): BigDecimal
+    {
+        return BigDecimal::of($annualInterestRate)
             ->dividedBy('100', self::SCALE, RoundingMode::HalfUp)
             ->dividedBy('12', self::SCALE, RoundingMode::HalfUp);
     }

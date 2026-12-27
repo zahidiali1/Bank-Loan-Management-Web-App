@@ -142,6 +142,9 @@ class LoanApplication
     #[ORM\OrderBy(['createdAt' => 'ASC'])]
     private Collection $collaterals;
 
+    #[ORM\OneToOne(mappedBy: 'application', targetEntity: Loan::class)]
+    private ?Loan $loan = null;
+
     public function __construct()
     {
         $this->id = Uuid::v7();
@@ -382,6 +385,18 @@ class LoanApplication
         if ($this->collaterals->removeElement($collateral) && $collateral->getApplication() === $this) {
             $collateral->setApplication(null);
         }
+
+        return $this;
+    }
+
+    public function getLoan(): ?Loan
+    {
+        return $this->loan;
+    }
+
+    public function setLoan(?Loan $loan): self
+    {
+        $this->loan = $loan;
 
         return $this;
     }

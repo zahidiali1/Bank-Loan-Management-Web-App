@@ -1,3 +1,4 @@
+import { LoanSummary } from './loan.model';
 import { EligibilityReason, LoanCalculation } from './loan-simulation.model';
 
 export type LoanApplicationStatus =
@@ -126,6 +127,7 @@ export interface LoanApplicationPermissions {
   canRecommend: boolean;
   canApprove: boolean;
   canReject: boolean;
+  canDisburse: boolean;
   canComment: boolean;
   canManageCollateral: boolean;
 }
@@ -175,6 +177,7 @@ export interface LoanApplicationDetail extends LoanApplicationSummary {
   comments: LoanApplicationComment[];
   collaterals: LoanApplicationCollateral[];
   permissions: LoanApplicationPermissions;
+  loan: LoanSummary | null;
 }
 
 export interface LoanApplicationPayload {

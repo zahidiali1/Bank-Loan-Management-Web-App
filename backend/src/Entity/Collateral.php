@@ -13,6 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: CollateralRepository::class)]
 #[ORM\Table(name: 'collateral')]
 #[ORM\Index(name: 'idx_collateral_application', columns: ['application_id'])]
+#[ORM\Index(name: 'idx_collateral_loan', columns: ['loan_id'])]
 #[ORM\Index(name: 'idx_collateral_customer', columns: ['customer_id'])]
 #[ORM\Index(name: 'idx_collateral_status', columns: ['status'])]
 #[ORM\HasLifecycleCallbacks]
@@ -49,8 +50,12 @@ class Collateral
     private ?Customer $customer = null;
 
     #[ORM\ManyToOne(inversedBy: 'collaterals')]
-    #[ORM\JoinColumn(name: 'application_id', nullable: false)]
+    #[ORM\JoinColumn(name: 'application_id', nullable: true)]
     private ?LoanApplication $application = null;
+
+    #[ORM\ManyToOne(inversedBy: 'collaterals')]
+    #[ORM\JoinColumn(name: 'loan_id', nullable: true)]
+    private ?Loan $loan = null;
 
     #[ORM\Column(length: 30)]
     #[Assert\Choice(choices: self::TYPES)]
@@ -112,6 +117,15 @@ class Collateral
     public function setApplication(?LoanApplication $application): self
     {
         $this->application = $application;
+        return $this;
+    }
+    public function getLoan(): ?Loan
+    {
+        return $this->loan;
+    }
+    public function setLoan(?Loan $loan): self
+    {
+        $this->loan = $loan;
         return $this;
     }
     public function getType(): string
