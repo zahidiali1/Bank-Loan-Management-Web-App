@@ -1,0 +1,45 @@
+.channel-option {
+  cursor: pointer;
+  border: 1px solid #dbe5f0;
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+
+  &:hover {
+    border-color: #b8ccdf;
+  }
+
+  &.selected {
+    border-color: #1f7a6b;
+    background: #f4faf8;
+    box-shadow: 0 0 0 1px #1f7a6b;
+  }
+}
+
+.profile-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #dcebe8;
+  color: #1a5c52;
+  font-size: 2rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.account-details {
+  dt {
+    color: #6c7f92;
+    font-weight: 600;
+    font-size: 0.86rem;
+  }
+
+  dd {
+    color: #16324f;
+    margin-bottom: 0.75rem;
+  }
+}

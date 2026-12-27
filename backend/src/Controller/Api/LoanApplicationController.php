@@ -907,6 +907,7 @@ final class LoanApplicationController extends AbstractController
             'id' => (string) $o->getId(),
             'name' => $o->getName(),
             'type' => $o->getType(),
+            'currency' => $o->getCurrency(),
             'annualInterestRate' => $o->getAnnualInterestRate(),
             'minAmount' => $o->getMinAmount(),
             'maxAmount' => $o->getMaxAmount(),

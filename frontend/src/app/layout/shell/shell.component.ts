@@ -1,8 +1,11 @@
 import { NgClass } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ROLE_LABELS, UserRole } from '../../core/models/role';
+import { DisplayCurrencyService } from '../../core/services/display-currency.service';
 
 interface NavItem {
   label: string;
@@ -14,13 +17,15 @@ interface NavItem {
 
 @Component({
   selector: 'app-shell',
-  imports: [NgClass, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [NgClass, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nService);
+  private readonly currency = inject(DisplayCurrencyService);
 
   readonly appName = 'Bank & Loan Management';
   readonly sidebarOpen = signal(true);
@@ -38,20 +43,42 @@ export class ShellComponent {
     return (initials || user.email.slice(0, 2)).toUpperCase();
   };
 
+  private readonly allRoles: readonly UserRole[] = [
+    UserRole.LoanOfficer,
+    UserRole.CreditAnalyst,
+    UserRole.LendingManager,
+    UserRole.Admin,
+  ];
+
   readonly navItems: readonly NavItem[] = [
-    { label: 'Dashboard', icon: 'bi-speedometer2', route: '/dashboard', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
-    { label: 'Customers', icon: 'bi-people', route: '/customers', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+    { label: 'Dashboard', icon: 'bi-speedometer2', route: '/dashboard', roles: this.allRoles },
+    { label: 'Customers', icon: 'bi-people', route: '/customers', roles: this.allRoles },
     { label: 'Loan offers', icon: 'bi-briefcase', route: '/loans/offers', roles: [UserRole.LendingManager, UserRole.Admin] },
-    { label: 'Loan simulator', icon: 'bi-calculator', route: '/loans/simulator', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
-    { label: 'Applications', icon: 'bi-file-earmark-text', route: '/loans/applications', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
-    { label: 'Loans', icon: 'bi-bank', route: '/loans/loans', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+    { label: 'Loan simulator', icon: 'bi-calculator', route: '/loans/simulator', roles: this.allRoles },
+    { label: 'Applications', icon: 'bi-file-earmark-text', route: '/loans/applications', roles: this.allRoles },
+    { label: 'Loans', icon: 'bi-bank', route: '/loans/loans', roles: this.allRoles },
     { label: 'Repayments', icon: 'bi-cash-coin', route: '/loans/repayments', roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin] },
-    { label: 'Reports', icon: 'bi-bar-chart-line', route: '/reports', roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin], note: 'Phase 10' },
+    { label: 'Reports', icon: 'bi-bar-chart-line', route: '/reports', roles: this.allRoles, note: 'Phase 10' },
     { label: 'Audit log', icon: 'bi-shield-check', route: '/audit-log', roles: [UserRole.LendingManager, UserRole.Admin], note: 'Phase 9' },
+    { label: 'Settings', icon: 'bi-sliders', route: '/settings', roles: this.allRoles },
     { label: 'Administration', icon: 'bi-gear', route: '/admin', roles: [UserRole.Admin] },
   ];
 
   readonly visibleNavItems = () => this.navItems.filter((item) => this.auth.hasAnyRole(item.roles));
+
+  constructor() {
+    effect(() => {
+      const user = this.auth.currentUser();
+      if (!user) {
+        return;
+      }
+      untracked(() => {
+        this.i18n.setLanguage(user.language);
+        this.currency.setDisplayCurrency(user.displayCurrency);
+        this.currency.loadRates();
+      });
+    });
+  }
 
   toggleSidebar(): void {
     this.sidebarOpen.update((value) => !value);

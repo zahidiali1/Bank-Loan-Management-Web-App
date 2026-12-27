@@ -15,6 +15,8 @@ import {
   RepaymentMethod,
   RepaymentPayload,
 } from '../../../../core/models/loan.model';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 const COLLATERAL_TYPE_LABELS: Record<string, string> = {
   PROPERTY: 'Property',
@@ -52,7 +54,7 @@ function fromCents(cents: number): string {
 
 @Component({
   selector: 'app-loan-detail-page',
-  imports: [DatePipe, FormsModule, NgClass, RouterLink],
+  imports: [DatePipe, FormsModule, MoneyPipe, NgClass, RouterLink, TranslatePipe],
   templateUrl: './loan-detail.page.html',
 })
 export class LoanDetailPage {

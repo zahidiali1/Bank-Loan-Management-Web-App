@@ -1,20 +1,20 @@
 <section class="page-header">
-  <div><h2 class="page-title">Loan simulator</h2></div>
+  <div><h2 class="page-title">{{ 'Loan simulator' | t }}</h2></div>
 </section>
 
-@if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+@if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
 
 @if (rejection(); as rej) {
   <div class="card border-0 shadow-sm mb-4"><div class="card-body">
     <div class="d-flex justify-content-between align-items-start mb-3">
       <div>
-        <h5 class="mb-1">Not eligible</h5>
+        <h5 class="mb-1">{{ 'Not eligible' | t }}</h5>
         <p class="text-muted small mb-0">{{ rej.context }}</p>
       </div>
-      <span class="badge text-bg-danger">Not eligible</span>
+      <span class="badge text-bg-danger">{{ 'Not eligible' | t }}</span>
     </div>
     <ul class="mb-0">
-      @for (reason of rej.reasons; track $index) { <li>{{ reason.message }}</li> }
+      @for (reason of rej.reasons; track $index) { <li>{{ reason.message | t }}</li> }
     </ul>
   </div></div>
 }
@@ -22,30 +22,42 @@
 <div class="card border-0 shadow-sm mb-4"><div class="card-body">
   <form [formGroup]="form" (ngSubmit)="simulate()" class="row g-3 align-items-end">
     <div class="col-md-3">
-      <label class="form-label">Customer *</label>
+      <label class="form-label">{{ 'Customer *' | t }}</label>
       <select class="form-select" formControlName="customerId">
-        <option value="">Choose a customer…</option>
+        <option value="">{{ 'Choose a customer…' | t }}</option>
         @for (c of customers(); track c.id) { <option [value]="c.id">{{ c.firstName }} {{ c.lastName }}</option> }
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label">Loan offer *</label>
+      <label class="form-label">{{ 'Loan offer *' | t }}</label>
       <select class="form-select" formControlName="offerId">
-        <option value="">Choose an offer…</option>
-        @for (o of offers(); track o.id) { <option [value]="o.id">{{ o.name }} ({{ o.type }})</option> }
+        <option value="">{{ 'Choose an offer…' | t }}</option>
+        @for (o of offers(); track o.id) { <option [value]="o.id">{{ o.name }} ({{ o.type | t }}, {{ o.currency }})</option> }
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label">Amount *</label>
+      <label class="form-label">{{ 'Amount *' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="amount" />
         <span class="input-group-text">{{ currency() }}</span>
       </div>
     </div>
-    <div class="col-md-3"><label class="form-label">Term (months) *</label><input type="number" class="form-control" formControlName="termMonths" /></div>
+    <div class="col-md-3">
+      <label class="form-label" for="simulatorCurrency">{{ 'Currency *' | t }}</label>
+      <select id="simulatorCurrency" class="form-select" [value]="currency()" (change)="onCurrencyChange($event)">
+        @if (!isKnownCurrency(currency())) {
+          <option [value]="currency()">{{ currency() }}</option>
+        }
+        @for (cur of currencyOptions; track cur.code) {
+          <option [value]="cur.code" [selected]="cur.code === currency()">{{ cur.code }} — {{ cur.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-3"><label class="form-label">{{ 'Term (months) *' | t }}</label><input type="number" class="form-control" formControlName="termMonths" /></div>
+    <div class="col-12"><div class="form-text mt-0">{{ 'Amounts are expressed in the selected currency. Displayed results are converted to your display currency.' | t }}</div></div>
     <div class="col-12 d-flex justify-content-end gap-2">
-      <button class="btn btn-sm btn-primary" type="submit" [disabled]="loading()">{{ loading() ? 'Calculating…' : 'Simulate' }}</button>
-      <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="comparing()" (click)="compare()">{{ comparing() ? 'Comparing…' : 'Compare offers' }}</button>
+      <button class="btn btn-sm btn-primary" type="submit" [disabled]="loading()">{{ (loading() ? 'Calculating…' : 'Simulate') | t }}</button>
+      <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="comparing()" (click)="compare()">{{ (comparing() ? 'Comparing…' : 'Compare offers') | t }}</button>
     </div>
   </form>
 </div></div>
@@ -55,41 +67,41 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h5 class="mb-0">{{ r.offer.name }} · {{ r.customer.name }}</h5>
       @if (r.eligibility.eligible) {
-        <span class="badge text-bg-success">Eligible</span>
+        <span class="badge text-bg-success">{{ 'Eligible' | t }}</span>
       } @else {
-        <span class="badge text-bg-danger">Not eligible</span>
+        <span class="badge text-bg-danger">{{ 'Not eligible' | t }}</span>
       }
     </div>
     @if (!r.eligibility.eligible) {
       <ul class="mb-3">
-        @for (reason of r.eligibility.reasons; track reason.code) { <li>{{ reason.message }}</li> }
+        @for (reason of r.eligibility.reasons; track reason.code) { <li>{{ reason.message | t }}</li> }
       </ul>
     }
     <div class="row g-3">
-      <div class="col-md-3"><p class="text-muted mb-1">Monthly payment</p><h4>{{ r.calculation.monthlyPayment }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
-      <div class="col-md-3"><p class="text-muted mb-1">Processing fee</p><h4>{{ r.calculation.processingFee }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
-      <div class="col-md-3"><p class="text-muted mb-1">Total interest</p><h4>{{ r.calculation.totalInterest }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
-      <div class="col-md-3"><p class="text-muted mb-1">Total cost</p><h4>{{ r.calculation.totalCost }} <span class="fs-6 text-muted">{{ currencyFor(r.customer.country) }}</span></h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">{{ 'Monthly payment' | t }}</p><h4>{{ r.calculation.monthlyPayment | money: currency() }}</h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">{{ 'Processing fee' | t }}</p><h4>{{ r.calculation.processingFee | money: currency() }}</h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">{{ 'Total interest' | t }}</p><h4>{{ r.calculation.totalInterest | money: currency() }}</h4></div>
+      <div class="col-md-3"><p class="text-muted mb-1">{{ 'Total cost' | t }}</p><h4>{{ r.calculation.totalCost | money: currency() }}</h4></div>
     </div>
   </div></div>
 
   <div class="card border-0 shadow-sm"><div class="card-body">
-    <h5 class="mb-3">Amortization schedule</h5>
+    <h5 class="mb-3">{{ 'Amortization schedule' | t }}</h5>
     <div class="table-responsive">
       <table class="table table-sm table-striped mb-0">
         <thead><tr>
-          <th>#</th><th>Due date</th>
-          <th>Principal ({{ currencyFor(r.customer.country) }})</th>
-          <th>Interest ({{ currencyFor(r.customer.country) }})</th>
-          <th>Total due ({{ currencyFor(r.customer.country) }})</th>
-          <th>Remaining balance ({{ currencyFor(r.customer.country) }})</th>
+          <th>#</th><th>{{ 'Due date' | t }}</th>
+          <th>{{ 'Principal' | t }} ({{ currency() }})</th>
+          <th>{{ 'Interest' | t }} ({{ currency() }})</th>
+          <th>{{ 'Total due' | t }} ({{ currency() }})</th>
+          <th>{{ 'Remaining balance' | t }} ({{ currency() }})</th>
         </tr></thead>
         <tbody>
           @for (row of r.schedule; track row.sequenceNumber) {
             <tr>
               <td>{{ row.sequenceNumber }}</td><td>{{ row.dueDate }}</td>
-              <td>{{ row.principalDue }}</td><td>{{ row.interestDue }}</td>
-              <td>{{ row.totalDue }}</td><td>{{ row.remainingBalance }}</td>
+              <td>{{ row.principalDue | money: currency() }}</td><td>{{ row.interestDue | money: currency() }}</td>
+              <td>{{ row.totalDue | money: currency() }}</td><td>{{ row.remainingBalance | money: currency() }}</td>
             </tr>
           }
         </tbody>
@@ -100,39 +112,39 @@
 
 @if (comparison(); as c) {
   <div class="card border-0 shadow-sm mt-4"><div class="card-body">
-    <h5 class="mb-3">Offer comparison · {{ c.customer.name }}</h5>
+    <h5 class="mb-3">{{ 'Offer comparison' | t }} · {{ c.customer.name }}</h5>
     @if (c.items.length === 0) {
-      <p class="text-muted mb-0">No active loan offers available.</p>
+      <p class="text-muted mb-0">{{ 'No active loan offers available.' | t }}</p>
     } @else {
       <div class="table-responsive">
         <table class="table table-sm table-striped mb-0">
           <thead><tr>
-            <th>Offer</th><th>Type</th><th>Rate</th>
-            <th>Monthly payment ({{ currencyFor(c.customer.country) }})</th>
-            <th>Total cost ({{ currencyFor(c.customer.country) }})</th>
-            <th>Eligibility</th><th></th>
+            <th>{{ 'Offer' | t }}</th><th>{{ 'Type' | t }}</th><th>{{ 'Rate' | t }}</th>
+            <th>{{ 'Monthly payment' | t }} ({{ currency() }})</th>
+            <th>{{ 'Total cost' | t }} ({{ currency() }})</th>
+            <th>{{ 'Eligibility' | t }}</th><th></th>
           </tr></thead>
           <tbody>
             @for (item of c.items; track item.offer.id) {
               <tr>
                 <td>{{ item.offer.name }}</td>
-                <td>{{ item.offer.type }}</td>
+                <td>{{ item.offer.type | t }} <span class="badge text-bg-light border ms-1">{{ item.offer.currency }}</span></td>
                 <td>{{ item.offer.annualInterestRate }}%</td>
-                <td>{{ item.calculation?.monthlyPayment || '—' }}</td>
-                <td>{{ item.calculation?.totalCost || '—' }}</td>
+                <td>{{ item.calculation?.monthlyPayment ? (item.calculation?.monthlyPayment | money: currency()) : '—' }}</td>
+                <td>{{ item.calculation?.totalCost ? (item.calculation?.totalCost | money: currency()) : '—' }}</td>
                 <td>
-                  @if (item.eligible) { <span class="badge text-bg-success">Eligible</span> }
+                  @if (item.eligible) { <span class="badge text-bg-success">{{ 'Eligible' | t }}</span> }
                   @else {
-                    <span class="badge text-bg-danger">Not eligible</span>
+                    <span class="badge text-bg-danger">{{ 'Not eligible' | t }}</span>
                     <div class="small text-muted mt-1">
-                      @for (reason of item.reasons; track reason.code) { <div>{{ reason.message }}</div> }
+                      @for (reason of item.reasons; track reason.code) { <div>{{ reason.message | t }}</div> }
                     </div>
                   }
                 </td>
                 <td>
                   @if (item.calculation) {
                     <button type="button" class="btn btn-sm btn-outline-primary"
-                            (click)="useOffer(item.offer.id, c.amount, c.termMonths)">Use this offer</button>
+                            (click)="useOffer(item.offer.id, c.amount, c.termMonths)">{{ 'Use this offer' | t }}</button>
                   }
                 </td>
               </tr>

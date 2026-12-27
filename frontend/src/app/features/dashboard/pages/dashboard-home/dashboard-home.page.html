@@ -1,9 +1,9 @@
 <section class="page-header">
   <div>
-    <p class="eyebrow">Overview</p>
-    <h2 class="page-title">Dashboard</h2>
+    <p class="eyebrow">{{ 'Overview' | t }}</p>
+    <h2 class="page-title">{{ 'Dashboard' | t }}</h2>
     <p class="page-subtitle">
-      Portfolio snapshot for the bank workspace. Charts are wired with sample data; live KPIs and activity follow in Phase 8.
+      {{ 'Portfolio snapshot for the bank workspace. Charts are wired with sample data; live KPIs and activity follow in Phase 8.' | t }}
     </p>
   </div>
   <div class="page-header-actions">
@@ -19,10 +19,10 @@
             <span class="kpi-icon tone-{{ kpi.tone }}">
               <i class="bi {{ kpi.icon }}" aria-hidden="true"></i>
             </span>
-            <span class="kpi-delta">{{ kpi.delta }}</span>
+            <span class="kpi-delta">{{ kpi.delta | t }}</span>
           </div>
-          <p class="kpi-label">{{ kpi.label }}</p>
-          <p class="kpi-value">{{ kpi.value }}</p>
+          <p class="kpi-label">{{ kpi.label | t }}</p>
+          <p class="kpi-value">{{ kpiValue(kpi) }}</p>
         </div>
       </article>
     </div>
@@ -35,16 +35,16 @@
       <div class="card-body">
         <div class="section-heading">
           <div>
-            <h3 class="section-title">Portfolio trends</h3>
-            <p class="section-subtitle">Disbursements, loan mix, and repayment health at a glance.</p>
+            <h3 class="section-title">{{ 'Portfolio trends' | t }}</h3>
+            <p class="section-subtitle">{{ 'Disbursements, loan mix, and repayment health at a glance.' | t }}</p>
           </div>
-          <span class="badge text-bg-light border sample-badge">Sample data</span>
+          <span class="badge text-bg-light border sample-badge">{{ 'Sample data' | t }}</span>
         </div>
 
         <div class="chart-block">
           <div class="chart-block-head">
-            <h4 class="chart-title">Monthly disbursements</h4>
-            <span class="chart-caption">MAD · current year</span>
+            <h4 class="chart-title">{{ 'Monthly disbursements' | t }}</h4>
+            <span class="chart-caption">{{ captionCurrency() }} · {{ 'current year' | t }}</span>
           </div>
           <div class="chart-frame">
             <canvas
@@ -53,7 +53,7 @@
               [data]="disbursementsChartData"
               [options]="disbursementsChartOptions"
               role="img"
-              aria-label="Monthly disbursements bar chart"
+              [aria-label]="'Monthly disbursements bar chart' | t"
             ></canvas>
           </div>
         </div>
@@ -62,8 +62,8 @@
           <div class="col-12 col-lg-6">
             <div class="chart-block mb-0">
               <div class="chart-block-head">
-                <h4 class="chart-title">Loan mix</h4>
-                <span class="chart-caption">Active loans by product</span>
+                <h4 class="chart-title">{{ 'Loan mix' | t }}</h4>
+                <span class="chart-caption">{{ 'Active loans by product' | t }}</span>
               </div>
               <div class="chart-frame chart-frame-sm">
                 <canvas
@@ -72,7 +72,7 @@
                   [data]="loanMixChartData"
                   [options]="loanMixChartOptions"
                   role="img"
-                  aria-label="Loan mix doughnut chart"
+                  [aria-label]="'Loan mix doughnut chart' | t"
                 ></canvas>
               </div>
             </div>
@@ -80,8 +80,8 @@
           <div class="col-12 col-lg-6">
             <div class="chart-block mb-0">
               <div class="chart-block-head">
-                <h4 class="chart-title">Repayment vs overdue</h4>
-                <span class="chart-caption">MAD · current year</span>
+                <h4 class="chart-title">{{ 'Repayment vs overdue' | t }}</h4>
+                <span class="chart-caption">{{ captionCurrency() }} · {{ 'current year' | t }}</span>
               </div>
               <div class="chart-frame chart-frame-sm">
                 <canvas
@@ -90,7 +90,7 @@
                   [data]="repaymentChartData"
                   [options]="repaymentChartOptions"
                   role="img"
-                  aria-label="Repayment vs overdue line chart"
+                  [aria-label]="'Repayment vs overdue line chart' | t"
                 ></canvas>
               </div>
             </div>
@@ -105,8 +105,8 @@
       <div class="card-body">
         <div class="section-heading">
           <div>
-            <h3 class="section-title">Recent activity</h3>
-            <p class="section-subtitle">Audit-backed feed coming in Phase 8/9.</p>
+            <h3 class="section-title">{{ 'Recent activity' | t }}</h3>
+            <p class="section-subtitle">{{ 'Audit-backed feed coming in Phase 8/9.' | t }}</p>
           </div>
         </div>
 
@@ -114,10 +114,10 @@
           @for (item of recentActivity; track item.title) {
             <li class="activity-item">
               <div class="activity-main">
-                <p class="activity-title">{{ item.title }}</p>
-                <p class="activity-meta">{{ item.meta }}</p>
+                <p class="activity-title">{{ item.title | t }}</p>
+                <p class="activity-meta">{{ item.meta | t }}</p>
               </div>
-              <span class="badge {{ item.badgeClass }}">{{ item.status }}</span>
+              <span class="badge {{ item.badgeClass }}">{{ item.status | t }}</span>
             </li>
           }
         </ul>

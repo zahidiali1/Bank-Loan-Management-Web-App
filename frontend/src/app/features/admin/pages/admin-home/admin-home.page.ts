@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 interface AdminTool {
   title: string;
@@ -10,6 +11,7 @@ interface AdminTool {
 
 @Component({
   selector: 'app-admin-home-page',
+  imports: [TranslatePipe],
   templateUrl: './admin-home.page.html',
   styleUrl: './admin-home.page.scss',
 })

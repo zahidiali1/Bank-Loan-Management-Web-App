@@ -66,6 +66,7 @@ export interface LoanOfferBrief {
   id: string;
   name: string;
   type: string;
+  currency?: string;
 }
 
 export interface LoanApplicationBrief {

@@ -157,6 +157,11 @@ export const routes: Routes = [
         title: 'Repayments',
       },
       {
+        path: 'settings',
+        loadComponent: () => import('./features/settings/pages/settings/settings.page').then((m) => m.SettingsPage),
+        title: 'Settings',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: [UserRole.Admin] },

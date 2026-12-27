@@ -104,7 +104,7 @@
 }
 
 .nav-note {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 0.67rem;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
@@ -254,10 +254,39 @@
   font-weight: 700;
 }
 
+.user-avatar-img {
+  object-fit: cover;
+  padding: 0;
+  background: #e9eff5;
+}
+
 .user-name {
   font-size: 0.86rem;
   font-weight: 600;
   color: #16324f;
+}
+
+:host-context([dir='rtl']) .app-sidebar {
+  border-right: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+:host-context([dir='rtl']) .nav-item.active {
+  box-shadow: inset -3px 0 0 #9fd3c7;
+}
+
+:host-context([dir='rtl']) .notification-dot {
+  right: auto;
+  left: 10px;
+}
+
+:host-context([dir='rtl']) .user-chip {
+  padding: 0.35rem 0.35rem 0.35rem 0.75rem;
+}
+
+:host-context([dir='rtl']) .me-1 {
+  margin-right: 0 !important;
+  margin-left: 0.25rem !important;
 }
 
 .app-content {

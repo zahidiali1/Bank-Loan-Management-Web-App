@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\AppUser;
 use App\Repository\AppUserRepository;
 use App\Security\TwoFactor\TwoFactorTokenService;
+use App\Service\Account\UserSerializer;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
@@ -26,6 +27,7 @@ final class AuthController extends AbstractController
         private readonly JWTTokenManagerInterface $jwtManager,
         private readonly TotpAuthenticatorInterface $totpAuthenticator,
         private readonly TwoFactorTokenService $twoFactorTokens,
+        private readonly UserSerializer $userSerializer,
         private readonly EntityManagerInterface $entityManager,
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(service: 'limiter.login')]
         private readonly RateLimiterFactory $loginLimiter,
@@ -76,7 +78,7 @@ final class AuthController extends AbstractController
         return new JsonResponse([
             'token' => $this->jwtManager->create($user),
             'twoFactorRequired' => false,
-            'user' => $this->serializeUser($user),
+            'user' => $this->userSerializer->serialize($user),
         ]);
     }
 
@@ -120,7 +122,7 @@ final class AuthController extends AbstractController
         return new JsonResponse([
             'token' => $this->jwtManager->create($user),
             'twoFactorRequired' => false,
-            'user' => $this->serializeUser($user),
+            'user' => $this->userSerializer->serialize($user),
         ]);
     }
 
@@ -187,7 +189,7 @@ final class AuthController extends AbstractController
             return $this->error('Authentication required.', 401);
         }
 
-        return new JsonResponse(['user' => $this->serializeUser($user)]);
+        return new JsonResponse(['user' => $this->userSerializer->serialize($user)]);
     }
 
     #[Route('/logout', name: 'api_auth_logout', methods: ['POST'])]
@@ -221,23 +223,6 @@ final class AuthController extends AbstractController
         }
 
         return is_array($decoded) ? $decoded : [];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function serializeUser(AppUser $user): array
-    {
-        return [
-            'id' => (string) $user->getId(),
-            'email' => $user->getEmail(),
-            'firstName' => $user->getFirstName(),
-            'lastName' => $user->getLastName(),
-            'fullName' => $user->getFullName(),
-            'role' => $user->getRole(),
-            'roles' => $user->getRoles(),
-            'twoFactorEnabled' => $user->isTotpAuthenticationEnabled(),
-        ];
     }
 
     /**

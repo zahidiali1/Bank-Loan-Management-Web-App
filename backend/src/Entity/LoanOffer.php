@@ -45,6 +45,11 @@ class LoanOffer
     #[Assert\Choice(choices: self::TYPES)]
     private string $type = self::TYPE_PERSONAL;
 
+    #[ORM\Column(length: 3, options: ['default' => 'MAD'])]
+    #[Assert\NotBlank]
+    #[Assert\Regex(pattern: '/^[A-Z]{3}$/', message: 'Currency must be a 3-letter code.')]
+    private string $currency = 'MAD';
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
@@ -149,6 +154,15 @@ class LoanOffer
     public function setType(string $type): self
     {
         $this->type = $type;
+        return $this;
+    }
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+    public function setCurrency(string $v): self
+    {
+        $this->currency = strtoupper(trim($v));
         return $this;
     }
     public function getDescription(): ?string

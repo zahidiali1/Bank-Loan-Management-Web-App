@@ -1,17 +1,16 @@
 <section class="page-header">
   <div>
-    <p class="eyebrow">Administration</p>
-    <h2 class="page-title">Admin workspace</h2>
+    <p class="eyebrow">{{ 'Administration' | t }}</p>
+    <h2 class="page-title">{{ 'Admin workspace' | t }}</h2>
     <p class="page-subtitle">
-      Admin-only area for managing access to the platform and maintaining the loan database.
-      Each tool below gets its own screen once it is built.
+      {{ 'Admin-only area for managing access to the platform and maintaining the loan database. Each tool below gets its own screen once it is built.' | t }}
     </p>
   </div>
 </section>
 
 <div class="alert alert-light border py-2 small mb-4">
   <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-  You are seeing this area because your account has the Admin role. It is not visible to other roles.
+  {{ 'You are seeing this area because your account has the Admin role. It is not visible to other roles.' | t }}
 </div>
 
 <div class="row g-3">
@@ -23,10 +22,10 @@
             <span class="admin-tool-icon">
               <i class="bi {{ tool.icon }}" aria-hidden="true"></i>
             </span>
-            <span class="badge {{ tool.statusClass }}">{{ tool.status }}</span>
+            <span class="badge {{ tool.statusClass }}">{{ tool.status | t }}</span>
           </div>
-          <h3 class="admin-tool-title">{{ tool.title }}</h3>
-          <p class="admin-tool-description">{{ tool.description }}</p>
+          <h3 class="admin-tool-title">{{ tool.title | t }}</h3>
+          <p class="admin-tool-description">{{ tool.description | t }}</p>
         </div>
       </article>
     </div>

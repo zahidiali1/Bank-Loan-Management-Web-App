@@ -5,6 +5,7 @@ export interface LoanOffer {
   name: string;
   slug: string;
   type: LoanOfferType;
+  currency: string;
   description?: string | null;
   annualInterestRate: string;
   minAmount: string;

@@ -9,10 +9,12 @@ import {
   RepaymentDetail,
   RepaymentSummary,
 } from '../../../../core/models/loan.model';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-repayment-list-page',
-  imports: [DatePipe, FormsModule, NgClass, RouterLink],
+  imports: [DatePipe, FormsModule, MoneyPipe, NgClass, RouterLink, TranslatePipe],
   templateUrl: './repayment-list.page.html',
 })
 export class RepaymentListPage {

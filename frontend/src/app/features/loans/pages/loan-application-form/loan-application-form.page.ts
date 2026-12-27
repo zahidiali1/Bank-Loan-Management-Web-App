@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomersService } from '../../../../core/api/customers.service';
@@ -16,12 +16,16 @@ import {
 import { Customer } from '../../../../core/models/customer.model';
 import { CustomerSummary, OfferSummary } from '../../../../core/models/loan-application.model';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
+import { DisplayCurrencyService } from '../../../../core/services/display-currency.service';
 
 type ApplicationCurrencyMode = 'NATIONALITY' | 'MANUAL';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-loan-application-form-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [MoneyPipe, ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './loan-application-form.page.html',
   styleUrl: './loan-application-form.page.scss',
 })
@@ -32,6 +36,8 @@ export class LoanApplicationFormPage {
   private readonly offersApi = inject(LoanOffersService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly displayCurrency = inject(DisplayCurrencyService);
+  private readonly i18n = inject(I18nService);
 
   readonly id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
   readonly isEdit = () => this.id() !== null;
@@ -42,10 +48,12 @@ export class LoanApplicationFormPage {
   readonly offers = signal<LoanOffer[]>([]);
   readonly currentCustomer = signal<CustomerSummary | null>(null);
   readonly currentOffer = signal<OfferSummary | null>(null);
-  readonly currency = signal(DEFAULT_CURRENCY);
-  readonly currencyMode = signal<ApplicationCurrencyMode>('NATIONALITY');
+  readonly currency = signal(this.preferredCurrency());
+  readonly currencyMode = signal<ApplicationCurrencyMode>('MANUAL');
   readonly nationalityCurrency = signal(DEFAULT_CURRENCY);
-  readonly nationalityCurrencyHint = signal("Select a customer to use their country's currency.");
+  private readonly hintKey = signal("Select a customer to use their country's currency.");
+  private readonly hintParams = signal<Record<string, string | number> | undefined>(undefined);
+  readonly nationalityCurrencyHint = computed(() => this.i18n.t(this.hintKey(), this.hintParams()));
   readonly currencyOptions: readonly CurrencyOption[] = CURRENCIES;
   readonly defaultCurrency = DEFAULT_CURRENCY;
   readonly isKnownCurrency = isKnownCurrency;
@@ -174,20 +182,26 @@ export class LoanApplicationFormPage {
     this.nationalityCurrency.set(derived);
 
     if (customerId === '' || !selected) {
-      this.nationalityCurrencyHint.set("Select a customer to use their country's currency.");
+      this.hintKey.set("Select a customer to use their country's currency.");
+      this.hintParams.set(undefined);
     } else if (country === '') {
-      this.nationalityCurrencyHint.set(`No country on file for this customer — using ${derived}.`);
+      this.hintKey.set('No country on file for this customer — using {derived}.');
+      this.hintParams.set({ derived });
     } else if (lookupCurrencyForCountry(country)) {
-      this.nationalityCurrencyHint.set(
-        `Based on customer country "${country}" → ${derived} (${currencyName(derived)}).`,
-      );
+      this.hintKey.set('Based on customer country "{country}" → {derived} ({name}).');
+      this.hintParams.set({ country, derived, name: currencyName(derived) });
     } else {
-      this.nationalityCurrencyHint.set(`No currency mapped for "${country}" — using ${derived}.`);
+      this.hintKey.set('No currency mapped for "{country}" — using {derived}.');
+      this.hintParams.set({ country, derived });
     }
 
     if (this.currencyMode() === 'NATIONALITY') {
       this.currency.set(derived);
     }
+  }
+
+  private preferredCurrency(): string {
+    return this.displayCurrency.displayCurrency();
   }
 
   private errorMessage(err: unknown, fallback: string): string {

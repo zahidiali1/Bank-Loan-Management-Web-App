@@ -221,6 +221,7 @@ final class LoanSerializer
             'id' => (string) $offer->getId(),
             'name' => $offer->getName(),
             'type' => $offer->getType(),
+            'currency' => $offer->getCurrency(),
         ];
     }
 

@@ -1,30 +1,30 @@
 <section class="page-header">
-  <div><h2 class="page-title">Loan offers</h2><p class="page-subtitle">Loan products available to customers.</p></div>
-  @if (canManage()) { <a class="btn btn-primary" routerLink="/loans/offers/new"><i class="bi bi-plus-lg me-1"></i>New offer</a> }
+  <div><h2 class="page-title">{{ 'Loan offers' | t }}</h2><p class="page-subtitle">{{ 'Loan products available to customers.' | t }}</p></div>
+  @if (canManage()) { <a class="btn btn-primary" routerLink="/loans/offers/new"><i class="bi bi-plus-lg me-1"></i>{{ 'New offer' | t }}</a> }
 </section>
 <div class="card border-0 shadow-sm"><div class="card-body">
   <div class="row g-2 mb-3">
-    <div class="col-md-6"><input class="form-control" placeholder="Search name or slug..." [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="load()" /></div>
-    <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">Search</button></div>
+    <div class="col-md-6"><input class="form-control" [placeholder]="'Search name or slug...' | t" [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="load()" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">{{ 'Search' | t }}</button></div>
   </div>
-  @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+  @if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
   <div class="table-responsive"><table class="table align-middle">
-    <thead><tr><th>Name</th><th>Type</th><th>Rate</th><th>Amount range</th><th>Term</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Type' | t }}</th><th>{{ 'Currency' | t }}</th><th>{{ 'Rate' | t }}</th><th>{{ 'Amount range' | t }}</th><th>{{ 'Term' | t }}</th><th>{{ 'Status' | t }}</th><th></th></tr></thead>
     <tbody>
       @for (o of items(); track o.id) {
         <tr>
           <td><div class="fw-semibold">{{o.name}}</div><div class="small text-secondary">{{o.slug}}</div></td>
-          <td>{{o.type}}</td><td>{{o.annualInterestRate}}%</td>
-          <td>{{o.minAmount}} – {{o.maxAmount}} {{ defaultCurrency }}</td><td>{{o.minTermMonths}}-{{o.maxTermMonths}} mo</td>
-          <td><span class="badge" [class.text-bg-success]="o.isActive" [class.text-bg-secondary]="!o.isActive">{{ o.isActive ? 'ACTIVE' : 'INACTIVE' }}</span></td>
+          <td>{{ o.type | t }}</td><td><span class="badge text-bg-light border">{{ o.currency }}</span></td><td>{{o.annualInterestRate}}%</td>
+          <td><span [title]="o.minAmount + ' – ' + o.maxAmount + ' ' + o.currency">{{ o.minAmount | money: o.currency }} – {{ o.maxAmount | money: o.currency }}</span></td><td>{{ o.minTermMonths }}–{{ o.maxTermMonths }} {{ 'months' | t }}</td>
+          <td><span class="badge" [class.text-bg-success]="o.isActive" [class.text-bg-secondary]="!o.isActive">{{ (o.isActive ? 'ACTIVE' : 'INACTIVE') | t }}</span></td>
           <td class="text-end">
             @if (canManage()) {
-              <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/loans/offers', o.id, 'edit']">Edit</a>
-              <button class="btn btn-sm btn-outline-secondary" (click)="toggle(o)">{{ o.isActive ? 'Deactivate' : 'Activate' }}</button>
+              <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/loans/offers', o.id, 'edit']">{{ 'Edit' | t }}</a>
+              <button class="btn btn-sm btn-outline-secondary" (click)="toggle(o)">{{ (o.isActive ? 'Deactivate' : 'Activate') | t }}</button>
             }
           </td>
         </tr>
-      } @empty { @if (!loading()) { <tr><td colspan="7" class="text-secondary py-4 text-center">No loan offers found.</td></tr> } }
+      } @empty { @if (!loading()) { <tr><td colspan="8" class="text-secondary py-4 text-center">{{ 'No loan offers found.' | t }}</td></tr> } }
     </tbody>
   </table></div>
 </div></div>

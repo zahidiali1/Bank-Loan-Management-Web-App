@@ -5,13 +5,13 @@
         <i class="bi bi-bank2"></i>
       </div>
       <div class="brand-copy">
-        <span class="brand-name">Bank &amp; Loan</span>
-        <span class="brand-subtitle">Management Dashboard</span>
+        <span class="brand-name">{{ 'Bank & Loan' | t }}</span>
+        <span class="brand-subtitle">{{ 'Management Dashboard' | t }}</span>
       </div>
     </div>
 
-    <nav class="sidebar-nav" aria-label="Main navigation">
-      <p class="nav-section-label">Workspace</p>
+    <nav class="sidebar-nav" [attr.aria-label]="'Main navigation' | t">
+      <p class="nav-section-label">{{ 'Workspace' | t }}</p>
       @for (item of visibleNavItems(); track item.route) {
         <a
           class="nav-item"
@@ -20,9 +20,9 @@
           [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
         >
           <i class="bi {{ item.icon }}" aria-hidden="true"></i>
-          <span class="nav-label">{{ item.label }}</span>
+          <span class="nav-label">{{ item.label | t }}</span>
           @if (item.note) {
-            <span class="nav-note">{{ item.note }}</span>
+            <span class="nav-note">{{ item.note | t }}</span>
           }
         </a>
       }
@@ -30,9 +30,9 @@
 
     <div class="sidebar-footer">
       <div class="role-card">
-        <span class="role-card-label">Signed in as</span>
-        <strong class="role-card-value">{{ currentUser()?.fullName || 'User' }}</strong>
-        <span class="role-card-hint">{{ roleLabel() }}</span>
+        <span class="role-card-label">{{ 'Signed in as' | t }}</span>
+        <strong class="role-card-value">{{ (currentUser()?.fullName || 'User') | t }}</strong>
+        <span class="role-card-hint">{{ roleLabel() | t }}</span>
       </div>
     </div>
   </aside>
@@ -44,7 +44,7 @@
           type="button"
           class="icon-button"
           (click)="toggleSidebar()"
-          aria-label="Toggle sidebar"
+          [attr.aria-label]="'Toggle sidebar' | t"
         >
           <i class="bi bi-list" aria-hidden="true"></i>
         </button>
@@ -54,19 +54,23 @@
       </div>
 
       <div class="topbar-right">
-        <button type="button" class="icon-button notification-button" aria-label="Notifications">
+        <button type="button" class="icon-button notification-button" [attr.aria-label]="'Notifications' | t">
           <i class="bi bi-bell" aria-hidden="true"></i>
           <span class="notification-dot" aria-hidden="true"></span>
         </button>
 
-        <div class="user-chip" aria-label="Current user">
-          <span class="user-avatar">{{ userInitials() }}</span>
-          <span class="user-name">{{ currentUser()?.firstName || 'User' }}</span>
-        </div>
+        <a class="user-chip text-decoration-none" routerLink="/settings" [attr.aria-label]="'Account settings' | t">
+          @if (currentUser()?.profilePictureUrl; as picture) {
+            <img class="user-avatar user-avatar-img" [src]="picture" [alt]="(currentUser()?.fullName || 'Profile picture') | t" />
+          } @else {
+            <span class="user-avatar">{{ userInitials() }}</span>
+          }
+          <span class="user-name">{{ (currentUser()?.firstName || 'User') | t }}</span>
+        </a>
 
         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="logout()">
           <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>
-          Logout
+          {{ 'Logout' | t }}
         </button>
       </div>
     </header>
@@ -76,7 +80,7 @@
     </main>
 
     <footer class="app-footer">
-      <span>Bank &amp; Loan Management Dashboard</span>
+      <span>{{ 'Bank & Loan Management Dashboard' | t }}</span>
       <span>&copy; {{ currentYear }} &middot;</span>
     </footer>
   </div>

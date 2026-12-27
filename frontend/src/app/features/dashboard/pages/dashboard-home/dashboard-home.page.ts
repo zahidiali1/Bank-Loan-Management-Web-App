@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import {
   ArcElement,
   BarController,
@@ -15,10 +15,15 @@ import {
   Tooltip,
 } from 'chart.js';
 import { BaseChartDirective, NG_CHARTS_CONFIGURATION } from 'ng2-charts';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { DisplayCurrencyService } from '../../../../core/services/display-currency.service';
 
 interface KpiCard {
   label: string;
   value: string;
+  amount?: number;
+  currency?: string;
   delta: string;
   tone: 'primary' | 'success' | 'warning' | 'danger';
   icon: string;
@@ -32,12 +37,11 @@ interface ActivityItem {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const compactMad = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const formatMad = (value: number): string => `MAD ${value.toLocaleString('en-US')}`;
+const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 @Component({
   selector: 'app-dashboard-home-page',
-  imports: [BaseChartDirective],
+  imports: [BaseChartDirective, TranslatePipe],
   providers: [
     {
       provide: NG_CHARTS_CONFIGURATION,
@@ -62,6 +66,11 @@ const formatMad = (value: number): string => `MAD ${value.toLocaleString('en-US'
   styleUrl: './dashboard-home.page.scss',
 })
 export class DashboardHomePage {
+  private readonly displayCurrency = inject(DisplayCurrencyService);
+  private readonly i18n = inject(I18nService);
+
+  readonly captionCurrency = computed(() => this.convertFromMad(0).code);
+
   readonly kpis: readonly KpiCard[] = [
     {
       label: 'Total customers',
@@ -79,14 +88,18 @@ export class DashboardHomePage {
     },
     {
       label: 'Outstanding balance',
-      value: 'MAD 48.2M',
+      value: '',
+      amount: 48200000,
+      currency: 'MAD',
       delta: 'Portfolio exposure',
       tone: 'warning',
       icon: 'bi-wallet2',
     },
     {
       label: 'Overdue amount',
-      value: 'MAD 2.4M',
+      value: '',
+      amount: 2400000,
+      currency: 'MAD',
       delta: 'Aging buckets in Phase 8',
       tone: 'danger',
       icon: 'bi-exclamation-triangle',
@@ -117,7 +130,7 @@ export class DashboardHomePage {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (context) => ` Disbursed: ${formatMad(context.parsed.y ?? 0)}`,
+          label: (context) => ` ${this.i18n.t('Disbursed')}: ${this.formatChartAmount(context.parsed.y ?? 0)}`,
         },
       },
     },
@@ -132,7 +145,7 @@ export class DashboardHomePage {
         border: { display: false },
         ticks: {
           color: '#6c7f92',
-          callback: (value) => `MAD ${compactMad.format(Number(value))}`,
+          callback: (value) => this.formatAxisAmount(Number(value)),
         },
       },
     },
@@ -176,7 +189,7 @@ export class DashboardHomePage {
             const data = context.dataset.data as number[];
             const total = data.reduce((sum, item) => sum + item, 0);
             const share = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
-            return ` ${context.label}: ${value} loans (${share}%)`;
+            return ` ${this.i18n.t(String(context.label ?? ''))}: ${value} ${this.i18n.t('loans')} (${share}%)`;
           },
         },
       },
@@ -234,7 +247,7 @@ export class DashboardHomePage {
       },
       tooltip: {
         callbacks: {
-          label: (context) => ` ${context.dataset.label}: ${formatMad(context.parsed.y ?? 0)}`,
+          label: (context) => ` ${this.i18n.t(String(context.dataset.label ?? ''))}: ${this.formatChartAmount(context.parsed.y ?? 0)}`,
         },
       },
     },
@@ -249,11 +262,37 @@ export class DashboardHomePage {
         border: { display: false },
         ticks: {
           color: '#6c7f92',
-          callback: (value) => `MAD ${compactMad.format(Number(value))}`,
+          callback: (value) => this.formatAxisAmount(Number(value)),
         },
       },
     },
   };
+
+  kpiValue(kpi: KpiCard): string {
+    if (kpi.amount === undefined || !kpi.currency) {
+      return kpi.value;
+    }
+    const converted = this.convertFromMad(kpi.amount);
+    return `${compactNumber.format(converted.value)} ${converted.code}`;
+  }
+
+  private convertFromMad(amount: number): { value: number; code: string } {
+    const converted = this.displayCurrency.convert(amount, 'MAD');
+    if (converted === null) {
+      return { value: amount, code: 'MAD' };
+    }
+    return { value: converted, code: this.displayCurrency.displayCurrency() };
+  }
+
+  private formatChartAmount(value: number): string {
+    const converted = this.convertFromMad(value);
+    return `${converted.value.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${converted.code}`;
+  }
+
+  private formatAxisAmount(value: number): string {
+    const converted = this.convertFromMad(value);
+    return `${compactNumber.format(converted.value)} ${converted.code}`;
+  }
 
   readonly recentActivity: readonly ActivityItem[] = [
     {

@@ -3,13 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { DEFAULT_CURRENCY } from '../../../../core/data/currencies';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
 import { UserRole } from '../../../../core/models/role';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-loan-offer-list-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, MoneyPipe, RouterLink, TranslatePipe],
   templateUrl: './loan-offer-list.page.html',
 })
 export class LoanOfferListPage {
@@ -19,7 +20,6 @@ export class LoanOfferListPage {
   readonly q = signal('');
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly defaultCurrency = DEFAULT_CURRENCY;
   readonly canManage = () => this.auth.hasAnyRole([UserRole.LendingManager, UserRole.Admin]);
 
   constructor() { this.load(); }

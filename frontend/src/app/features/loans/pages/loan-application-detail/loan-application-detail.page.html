@@ -1,16 +1,16 @@
 <section class="page-header">
   <div>
-    <p class="eyebrow">Loan application</p>
-    <h2 class="page-title">{{ application()?.reference || 'Loan application' }}</h2>
+    <p class="eyebrow">{{ 'Loan application' | t }}</p>
+    <h2 class="page-title">{{ (application()?.reference || 'Loan application') | t }}</h2>
     @if (application(); as a) {
-      <p class="page-subtitle">{{ a.customer?.fullName || 'Customer' }} · {{ a.loanOffer?.name || 'Loan offer' }}</p>
+      <p class="page-subtitle">{{ (a.customer?.fullName || 'Customer') | t }} · {{ (a.loanOffer?.name || 'Loan offer') | t }}</p>
     }
   </div>
-  <a routerLink="/loans/applications" class="btn btn-outline-secondary">Back to applications</a>
+  <a routerLink="/loans/applications" class="btn btn-outline-secondary">{{ 'Back to applications' | t }}</a>
 </section>
 
-@if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
-@if (success()) { <div class="alert alert-success py-2">{{ success() }}</div> }
+@if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
+@if (success()) { <div class="alert alert-success py-2">{{ success() | t }}</div> }
 
 @if (application(); as a) {
   <div class="card border-0 shadow-sm mb-4">
@@ -18,49 +18,49 @@
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
           <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="badge" [ngClass]="statusBadge[a.status]">{{ statusLabels[a.status] }}</span>
-            <span class="small text-secondary">Created {{ a.createdAt | date: 'medium' }}</span>
+            <span class="badge" [ngClass]="statusBadge[a.status]">{{ statusLabels[a.status] | t }}</span>
+            <span class="small text-secondary">{{ 'Created' | t }} {{ a.createdAt | date: 'medium' }}</span>
           </div>
           <h3 class="h5 mb-1">{{ a.customer?.fullName }}</h3>
           <div class="small text-secondary">
             {{ a.loanOffer?.name }} · {{ a.loanOffer?.annualInterestRate }}%
-            · {{ a.requestedTermMonths }} months · {{ a.requestedAmount }} {{ a.currency }}
+            · {{ a.requestedTermMonths }} {{ 'months' | t }} · {{ a.requestedAmount | money: a.currency }}
           </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
           @if (a.permissions.canEdit) {
             <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/applications', a.id, 'edit']">
-              <i class="bi bi-pencil me-1"></i>Edit draft
+              <i class="bi bi-pencil me-1"></i>{{ 'Edit draft' | t }}
             </a>
           }
           @if (a.permissions.canSubmit) {
             <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="submitApplication()">
-              <i class="bi bi-send me-1"></i>Submit
+              <i class="bi bi-send me-1"></i>{{ 'Submit' | t }}
             </button>
           }
           @if (a.permissions.canDelete) {
             <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="deleteDraft()">
-              <i class="bi bi-trash me-1"></i>Delete draft
+              <i class="bi bi-trash me-1"></i>{{ 'Delete draft' | t }}
             </button>
           }
           @if (a.permissions.canReview) {
             <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="startReview()">
-              <i class="bi bi-clipboard-check me-1"></i>Start review
+              <i class="bi bi-clipboard-check me-1"></i>{{ 'Start review' | t }}
             </button>
           }
           @if (a.permissions.canApprove) {
             <button type="button" class="btn btn-sm btn-success" [disabled]="busy()" (click)="toggleApproveForm()">
-              <i class="bi bi-check2-circle me-1"></i>Approve
+              <i class="bi bi-check2-circle me-1"></i>{{ 'Approve' | t }}
             </button>
           }
           @if (a.permissions.canReject) {
             <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="toggleRejectForm()">
-              <i class="bi bi-x-circle me-1"></i>Reject
+              <i class="bi bi-x-circle me-1"></i>{{ 'Reject' | t }}
             </button>
           }
           @if (a.permissions.canDisburse) {
             <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="disburse()">
-              <i class="bi bi-cash-stack me-1"></i>Disburse loan
+              <i class="bi bi-cash-stack me-1"></i>{{ 'Disburse loan' | t }}
             </button>
           }
         </div>
@@ -68,21 +68,21 @@
 
       @if (a.permissions.canApprove && showApproveForm()) {
         <div class="border-top mt-3 pt-3">
-          <label class="form-label">Approval comment (optional)</label>
-          <textarea class="form-control mb-2" rows="2" placeholder="Add an approval note for the file..."
+          <label class="form-label">{{ 'Approval comment (optional)' | t }}</label>
+          <textarea class="form-control mb-2" rows="2" [placeholder]="'Add an approval note for the file...' | t"
                     [ngModel]="decisionComment()" (ngModelChange)="decisionComment.set($event)"></textarea>
-          <button type="button" class="btn btn-sm btn-success" [disabled]="busy()" (click)="approve()">Confirm approval</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary ms-1" (click)="showApproveForm.set(false)">Cancel</button>
+          <button type="button" class="btn btn-sm btn-success" [disabled]="busy()" (click)="approve()">{{ 'Confirm approval' | t }}</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary ms-1" (click)="showApproveForm.set(false)">{{ 'Cancel' | t }}</button>
         </div>
       }
 
       @if (a.permissions.canReject && showRejectForm()) {
         <div class="border-top mt-3 pt-3">
-          <label class="form-label">Rejection reason *</label>
-          <textarea class="form-control mb-2" rows="2" placeholder="Explain why this application is rejected..."
+          <label class="form-label">{{ 'Rejection reason *' | t }}</label>
+          <textarea class="form-control mb-2" rows="2" [placeholder]="'Explain why this application is rejected...' | t"
                     [ngModel]="rejectionReason()" (ngModelChange)="rejectionReason.set($event)"></textarea>
-          <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="reject()">Confirm rejection</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary ms-1" (click)="showRejectForm.set(false)">Cancel</button>
+          <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="reject()">{{ 'Confirm rejection' | t }}</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary ms-1" (click)="showRejectForm.set(false)">{{ 'Cancel' | t }}</button>
         </div>
       }
     </div>
@@ -93,40 +93,40 @@
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <div>
-            <h5 class="mb-1">Disbursed loan</h5>
-            <div class="small text-secondary">{{ loan.reference }} · {{ loan.loanOffer?.name || 'Loan' }}</div>
+            <h5 class="mb-1">{{ 'Disbursed loan' | t }}</h5>
+            <div class="small text-secondary">{{ loan.reference }} · {{ (loan.loanOffer?.name || 'Loan') | t }}</div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="badge" [ngClass]="loanStatusBadge[loan.status]">{{ loanStatusLabels[loan.status] }}</span>
+            <span class="badge" [ngClass]="loanStatusBadge[loan.status]">{{ loanStatusLabels[loan.status] | t }}</span>
             <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/loans', loan.id]">
-              <i class="bi bi-bank me-1"></i>Open loan
+              <i class="bi bi-bank me-1"></i>{{ 'Open loan' | t }}
             </a>
           </div>
         </div>
         <div class="row g-3">
           <div class="col-sm-6 col-lg-3">
-            <div class="small text-secondary">Principal</div>
-            <div class="fw-semibold">{{ loan.principalAmount }} {{ loan.currency }}</div>
+            <div class="small text-secondary">{{ 'Principal' | t }}</div>
+            <div class="fw-semibold">{{ loan.principalAmount | money: loan.currency }}</div>
           </div>
           <div class="col-sm-6 col-lg-3">
-            <div class="small text-secondary">Outstanding principal</div>
-            <div class="fw-semibold">{{ loan.outstandingPrincipal }} {{ loan.currency }}</div>
+            <div class="small text-secondary">{{ 'Outstanding principal' | t }}</div>
+            <div class="fw-semibold">{{ loan.outstandingPrincipal | money: loan.currency }}</div>
           </div>
           <div class="col-sm-6 col-lg-3">
-            <div class="small text-secondary">Monthly payment</div>
-            <div class="fw-semibold">{{ loan.monthlyPayment }} {{ loan.currency }}</div>
+            <div class="small text-secondary">{{ 'Monthly payment' | t }}</div>
+            <div class="fw-semibold">{{ loan.monthlyPayment | money: loan.currency }}</div>
           </div>
           <div class="col-sm-6 col-lg-3">
-            <div class="small text-secondary">Next due date</div>
-            <div class="fw-semibold">{{ loan.nextDueDate || '—' }}</div>
+            <div class="small text-secondary">{{ 'Next due date' | t }}</div>
+            <div class="fw-semibold">{{ (loan.nextDueDate || '—') | t }}</div>
           </div>
           <div class="col-sm-6 col-lg-3">
-            <div class="small text-secondary">Disbursed at</div>
+            <div class="small text-secondary">{{ 'Disbursed at' | t }}</div>
             <div>{{ loan.disbursedAt | date: 'medium' }}</div>
           </div>
           <div class="col-sm-6 col-lg-3">
-            <div class="small text-secondary">Disbursed by</div>
-            <div>{{ loan.disbursedBy?.fullName || '—' }}</div>
+            <div class="small text-secondary">{{ 'Disbursed by' | t }}</div>
+            <div>{{ (loan.disbursedBy?.fullName || '—') | t }}</div>
           </div>
         </div>
       </div>
@@ -136,35 +136,35 @@
   @if (a.permissions.canRecommend) {
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-body">
-        <h5 class="mb-3">Analyst recommendation</h5>
+        <h5 class="mb-3">{{ 'Analyst recommendation' | t }}</h5>
         <div class="row g-3 align-items-end">
           <div class="col-md-3">
-            <label class="form-label">Recommendation *</label>
+            <label class="form-label">{{ 'Recommendation *' | t }}</label>
             <select class="form-select" [ngModel]="recommendation()" (ngModelChange)="recommendation.set($event)">
-              <option value="APPROVE">Approve</option>
-              <option value="REJECT">Reject</option>
+              <option value="APPROVE">{{ 'Approve' | t }}</option>
+              <option value="REJECT">{{ 'Reject' | t }}</option>
             </select>
           </div>
           <div class="col-md-2">
-            <label class="form-label">Score (0–100)</label>
+            <label class="form-label">{{ 'Score (0–100)' | t }}</label>
             <input type="number" min="0" max="100" class="form-control"
                    [ngModel]="score()" (ngModelChange)="score.set($event)" />
           </div>
           <div class="col-md-5">
-            <label class="form-label">Note</label>
-            <input class="form-control" placeholder="Optional note for the manager..."
+            <label class="form-label">{{ 'Note' | t }}</label>
+            <input class="form-control" [placeholder]="'Optional note for the manager...' | t"
                    [ngModel]="note()" (ngModelChange)="note.set($event)" />
           </div>
           <div class="col-md-2 d-grid">
             <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveRecommendation()">
-              Save recommendation
+              {{ 'Save recommendation' | t }}
             </button>
           </div>
         </div>
         @if (a.analystRecommendation) {
           <div class="small text-secondary mt-2">
-            Current recommendation: <strong>{{ a.analystRecommendation }}</strong>
-            @if (a.analystScore !== null) { · score {{ a.analystScore }} }
+            {{ 'Current recommendation:' | t }} <strong>{{ a.analystRecommendation }}</strong>
+            @if (a.analystScore !== null) { · {{ 'score' | t }} {{ a.analystScore }} }
           </div>
         }
       </div>
@@ -175,10 +175,10 @@
     <div class="col-lg-8">
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-          <h5 class="mb-3">Application details</h5>
+          <h5 class="mb-3">{{ 'Application details' | t }}</h5>
           <div class="row g-3">
             <div class="col-md-6">
-              <div class="small text-secondary">Customer</div>
+              <div class="small text-secondary">{{ 'Customer' | t }}</div>
               <div>
                 @if (a.customer) {
                   <a [routerLink]="['/customers', a.customer.id]">{{ a.customer.fullName }}</a> · {{ a.customer.nationalId }}
@@ -186,59 +186,59 @@
               </div>
               @if (a.customerDetails; as details) {
                 <div class="small text-secondary">
-                  {{ details.employmentStatus }} · {{ details.email || 'No email' }} · {{ details.phone || 'No phone' }}
+                  {{ employmentLabels[details.employmentStatus] || details.employmentStatus }} · {{ (details.email || 'No email') | t }} · {{ (details.phone || 'No phone') | t }}
                 </div>
               }
             </div>
             <div class="col-md-6">
-              <div class="small text-secondary">Loan offer</div>
+              <div class="small text-secondary">{{ 'Loan offer' | t }}</div>
               <div>
-                {{ a.loanOffer?.name || '—' }}
+                {{ (a.loanOffer?.name || '—') | t }}
                 <span class="text-secondary">· {{ a.loanOffer?.type }} · {{ a.loanOffer?.annualInterestRate }}%</span>
               </div>
               @if (a.loanOffer; as offer) {
                 <div class="small text-secondary">
-                  Range {{ offer.minAmount }} – {{ offer.maxAmount }} {{ defaultCurrency }} · {{ offer.minTermMonths }}–{{ offer.maxTermMonths }} months
+                  {{ 'Range' | t }} {{ offer.minAmount | money: offer.currency }} – {{ offer.maxAmount | money: offer.currency }} · {{ offer.minTermMonths }}–{{ offer.maxTermMonths }} {{ 'months' | t }}
                 </div>
               }
             </div>
             <div class="col-md-3">
-              <div class="small text-secondary">Requested amount</div>
-              <div class="fw-semibold">{{ a.requestedAmount }} {{ a.currency }}</div>
+              <div class="small text-secondary">{{ 'Requested amount' | t }}</div>
+              <div class="fw-semibold">{{ a.requestedAmount | money: a.currency }}</div>
             </div>
             <div class="col-md-3">
-              <div class="small text-secondary">Requested term</div>
-              <div class="fw-semibold">{{ a.requestedTermMonths }} months</div>
+              <div class="small text-secondary">{{ 'Requested term' | t }}</div>
+              <div class="fw-semibold">{{ a.requestedTermMonths }} {{ 'months' | t }}</div>
             </div>
             <div class="col-md-6">
-              <div class="small text-secondary">Purpose</div>
+              <div class="small text-secondary">{{ 'Purpose' | t }}</div>
               <div>{{ a.purpose }}</div>
             </div>
             <div class="col-md-4">
-              <div class="small text-secondary">Submitted by</div>
-              <div>{{ a.submittedBy?.fullName || '—' }}</div>
+              <div class="small text-secondary">{{ 'Submitted by' | t }}</div>
+              <div>{{ (a.submittedBy?.fullName || '—') | t }}</div>
               @if (a.submittedAt) { <div class="small text-secondary">{{ a.submittedAt | date: 'medium' }}</div> }
             </div>
             <div class="col-md-4">
-              <div class="small text-secondary">Reviewed by</div>
-              <div>{{ a.reviewedBy?.fullName || '—' }}</div>
+              <div class="small text-secondary">{{ 'Reviewed by' | t }}</div>
+              <div>{{ (a.reviewedBy?.fullName || '—') | t }}</div>
               @if (a.reviewedAt) { <div class="small text-secondary">{{ a.reviewedAt | date: 'medium' }}</div> }
             </div>
             <div class="col-md-4">
-              <div class="small text-secondary">Decided by</div>
-              <div>{{ a.decidedBy?.fullName || '—' }}</div>
+              <div class="small text-secondary">{{ 'Decided by' | t }}</div>
+              <div>{{ (a.decidedBy?.fullName || '—') | t }}</div>
               @if (a.decidedAt) { <div class="small text-secondary">{{ a.decidedAt | date: 'medium' }}</div> }
             </div>
             <div class="col-md-6">
-              <div class="small text-secondary">Analyst recommendation</div>
+              <div class="small text-secondary">{{ 'Analyst recommendation' | t }}</div>
               <div>
-                {{ a.analystRecommendation || '—' }}
-                @if (a.analystScore !== null) { <span class="text-secondary">· score {{ a.analystScore }}</span> }
+                {{ (a.analystRecommendation || '—') | t }}
+                @if (a.analystScore !== null) { <span class="text-secondary">· {{ 'score' | t }} {{ a.analystScore }}</span> }
               </div>
             </div>
             <div class="col-md-6">
-              <div class="small text-secondary">Decision comment</div>
-              <div>{{ a.decisionComment || '—' }}</div>
+              <div class="small text-secondary">{{ 'Decision comment' | t }}</div>
+              <div>{{ (a.decisionComment || '—') | t }}</div>
             </div>
           </div>
         </div>
@@ -248,28 +248,28 @@
         <div class="col-md-6">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
-              <h5 class="mb-3">Loan calculation</h5>
+              <h5 class="mb-3">{{ 'Loan calculation' | t }}</h5>
               @if (a.calculation; as calc) {
                 <div class="row g-3">
                   <div class="col-6">
-                    <div class="small text-secondary">Monthly payment</div>
-                    <div class="fw-semibold fs-5">{{ calc.monthlyPayment }} <span class="fs-6 text-secondary">{{ a.currency }}</span></div>
+                    <div class="small text-secondary">{{ 'Monthly payment' | t }}</div>
+                    <div class="fw-semibold fs-5"><span class="fs-6">{{ calc.monthlyPayment | money: a.currency }}</span></div>
                   </div>
                   <div class="col-6">
-                    <div class="small text-secondary">Processing fee</div>
-                    <div class="fw-semibold">{{ calc.processingFee }} <span class="small text-secondary">{{ a.currency }}</span></div>
+                    <div class="small text-secondary">{{ 'Processing fee' | t }}</div>
+                    <div class="fw-semibold">{{ calc.processingFee | money: a.currency }}</div>
                   </div>
                   <div class="col-6">
-                    <div class="small text-secondary">Total interest</div>
-                    <div class="fw-semibold">{{ calc.totalInterest }} <span class="small text-secondary">{{ a.currency }}</span></div>
+                    <div class="small text-secondary">{{ 'Total interest' | t }}</div>
+                    <div class="fw-semibold">{{ calc.totalInterest | money: a.currency }}</div>
                   </div>
                   <div class="col-6">
-                    <div class="small text-secondary">Total cost</div>
-                    <div class="fw-semibold">{{ calc.totalCost }} <span class="small text-secondary">{{ a.currency }}</span></div>
+                    <div class="small text-secondary">{{ 'Total cost' | t }}</div>
+                    <div class="fw-semibold">{{ calc.totalCost | money: a.currency }}</div>
                   </div>
                 </div>
               } @else {
-                <p class="text-secondary mb-0">No calculation available.</p>
+                <p class="text-secondary mb-0">{{ 'No calculation available.' | t }}</p>
               }
             </div>
           </div>
@@ -278,26 +278,26 @@
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="mb-0">Eligibility check</h5>
+                <h5 class="mb-0">{{ 'Eligibility check' | t }}</h5>
                 @if (a.eligibility; as eligibility) {
                   <span class="badge" [ngClass]="eligibility.eligible ? 'text-bg-success' : 'text-bg-danger'">
-                    {{ eligibility.eligible ? 'Eligible' : 'Not eligible' }}
+                    {{ (eligibility.eligible ? 'Eligible' : 'Not eligible') | t }}
                   </span>
                 }
               </div>
               @if (a.eligibility; as eligibility) {
                 @if (eligibility.eligible) {
-                  <p class="text-secondary mb-0">The customer currently meets the offer's published criteria.</p>
+                  <p class="text-secondary mb-0">{{ 'The customer currently meets the offer\'s published criteria.' | t }}</p>
                 } @else {
                   <ul class="mb-0 ps-3">
                     @for (reason of eligibility.reasons; track reason.code) {
-                      <li>{{ reason.message }}</li>
+                      <li>{{ reason.message | t }}</li>
                     }
                   </ul>
                 }
-                <div class="small text-secondary mt-2">Based on the customer's current profile.</div>
+                <div class="small text-secondary mt-2">{{ 'Based on the customer\'s current profile.' | t }}</div>
               } @else {
-                <p class="text-secondary mb-0">No eligibility result available.</p>
+                <p class="text-secondary mb-0">{{ 'No eligibility result available.' | t }}</p>
               }
             </div>
           </div>
@@ -306,36 +306,36 @@
 
       <div class="card border-0 shadow-sm mb-4 collateral-card">
         <div class="card-body">
-          <h5 class="mb-3">Collateral</h5>
+          <h5 class="mb-3">{{ 'Collateral' | t }}</h5>
           @if (a.collaterals.length === 0) {
-            <p class="text-secondary">No collateral recorded for this application.</p>
+            <p class="text-secondary">{{ 'No collateral recorded for this application.' | t }}</p>
           } @else {
             <div class="table-responsive">
               <table class="table align-middle mb-3">
                 <thead>
                   <tr>
-                    <th>Type</th>
-                    <th>Description</th>
-                    <th>Estimated value</th>
-                    <th>Status</th>
-                    <th>Pledged</th>
-                    <th>Released</th>
+                    <th>{{ 'Type' | t }}</th>
+                    <th>{{ 'Description' | t }}</th>
+                    <th>{{ 'Estimated value' | t }}</th>
+                    <th>{{ 'Status' | t }}</th>
+                    <th>{{ 'Pledged' | t }}</th>
+                    <th>{{ 'Released' | t }}</th>
                     @if (a.permissions.canManageCollateral) { <th></th> }
                   </tr>
                 </thead>
                 <tbody>
                   @for (c of a.collaterals; track c.id) {
                     <tr>
-                      <td>{{ collateralTypeLabels[c.type] }}</td>
+                      <td>{{ collateralTypeLabels[c.type] | t }}</td>
                       <td>{{ c.description }}</td>
-                      <td>{{ c.estimatedValue }} {{ c.currency }}</td>
-                      <td><span class="badge" [ngClass]="collateralBadge[c.status]">{{ collateralStatusLabels[c.status] }}</span></td>
+                      <td>{{ c.estimatedValue | money: c.currency }}</td>
+                      <td><span class="badge" [ngClass]="collateralBadge[c.status]">{{ collateralStatusLabels[c.status] | t }}</span></td>
                       <td>{{ c.pledgedAt }}</td>
-                      <td>{{ c.releasedAt || '—' }}</td>
+                      <td>{{ (c.releasedAt || '—') | t }}</td>
                       @if (a.permissions.canManageCollateral) {
                         <td class="text-end text-nowrap">
-                          <button type="button" class="btn btn-sm btn-outline-primary me-1" [disabled]="busy()" (click)="editCollateral(c)">Edit</button>
-                          <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="deleteCollateral(c)">Remove</button>
+                          <button type="button" class="btn btn-sm btn-outline-primary me-1" [disabled]="busy()" (click)="editCollateral(c)">{{ 'Edit' | t }}</button>
+                          <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="deleteCollateral(c)">{{ 'Remove' | t }}</button>
                         </td>
                       }
                     </tr>
@@ -347,56 +347,56 @@
 
           @if (a.permissions.canManageCollateral) {
             <div class="border-top collateral-panel">
-              <h6 class="mb-3">{{ editingCollateralId() ? 'Edit collateral' : 'Add collateral' }}</h6>
+              <h6 class="mb-3">{{ (editingCollateralId() ? 'Edit collateral' : 'Add collateral') | t }}</h6>
               <div class="row g-3">
                 <div class="col-sm-4">
-                  <label class="form-label" for="collateralType">Type</label>
+                  <label class="form-label" for="collateralType">{{ 'Type' | t }}</label>
                   <select id="collateralType" class="form-select" [ngModel]="collateralForm().type" (ngModelChange)="updateCollateralField('type', $event)">
-                    @for (t of collateralTypes; track t) { <option [value]="t">{{ collateralTypeLabels[t] }}</option> }
+                    @for (t of collateralTypes; track t) { <option [value]="t">{{ collateralTypeLabels[t] | t }}</option> }
                   </select>
                 </div>
                 <div class="col-sm-8">
-                  <label class="form-label" for="collateralDescription">Description *</label>
-                  <input id="collateralDescription" class="form-control" maxlength="255" placeholder="e.g. Apartment in Casablanca"
+                  <label class="form-label" for="collateralDescription">{{ 'Description *' | t }}</label>
+                  <input id="collateralDescription" class="form-control" maxlength="255" [placeholder]="'e.g. Apartment in Casablanca' | t"
                          [ngModel]="collateralForm().description" (ngModelChange)="updateCollateralField('description', $event)" />
                 </div>
 
                 <div class="col-sm-6">
-                  <label class="form-label" for="collateralValue">Estimated value *</label>
+                  <label class="form-label" for="collateralValue">{{ 'Estimated value *' | t }}</label>
                   <div class="input-group">
-                    <input id="collateralValue" class="form-control" placeholder="e.g. 850000"
+                    <input id="collateralValue" class="form-control" [placeholder]="'e.g. 850000' | t"
                            [ngModel]="collateralForm().estimatedValue" (ngModelChange)="updateCollateralField('estimatedValue', $event)" />
                     <span class="input-group-text">{{ collateralForm().currency }}</span>
                   </div>
                 </div>
                 <div class="col-sm-6">
-                  <label class="form-label" for="collateralPledgedAt">Pledged date</label>
+                  <label class="form-label" for="collateralPledgedAt">{{ 'Pledged date' | t }}</label>
                   <input id="collateralPledgedAt" type="date" class="form-control"
                          [ngModel]="collateralForm().pledgedAt" (ngModelChange)="updateCollateralField('pledgedAt', $event)" />
                 </div>
 
                 <div class="col-12">
-                  <label class="form-label d-block">Currency *</label>
+                  <label class="form-label d-block">{{ 'Currency *' | t }}</label>
                   <div class="d-flex flex-wrap gap-3 mb-2">
                     <div class="form-check mb-0">
                       <input class="form-check-input" type="radio" name="collateralCurrencyMode" id="currencyNationality"
                              value="NATIONALITY" [checked]="collateralForm().currencyMode === 'NATIONALITY'"
                              (change)="setCurrencyMode('NATIONALITY')" />
-                      <label class="form-check-label" for="currencyNationality">Based on nationality</label>
+                      <label class="form-check-label" for="currencyNationality">{{ 'Based on nationality' | t }}</label>
                     </div>
                     <div class="form-check mb-0">
                       <input class="form-check-input" type="radio" name="collateralCurrencyMode" id="currencyManual"
                              value="MANUAL" [checked]="collateralForm().currencyMode === 'MANUAL'"
                              (change)="setCurrencyMode('MANUAL')" />
-                      <label class="form-check-label" for="currencyManual">Manual</label>
+                      <label class="form-check-label" for="currencyManual">{{ 'Manual' | t }}</label>
                     </div>
                   </div>
                   <div class="collateral-currency-control">
                     @if (collateralForm().currencyMode === 'NATIONALITY') {
-                      <input class="form-control" [value]="collateralForm().currency" readonly aria-label="Currency based on nationality" />
+                      <input class="form-control" [value]="collateralForm().currency" readonly [aria-label]="'Currency based on nationality' | t" />
                       <div class="form-text">{{ nationalityCurrencyHint() }}</div>
                     } @else {
-                      <select class="form-select" aria-label="Manual currency"
+                      <select class="form-select" [aria-label]="'Manual currency' | t"
                               [ngModel]="collateralForm().currency" (ngModelChange)="updateCollateralField('currency', $event)">
                         @if (!isKnownCurrency(collateralForm().currency)) {
                           <option [value]="collateralForm().currency">{{ collateralForm().currency }}</option>
@@ -405,24 +405,24 @@
                           <option [value]="cur.code">{{ cur.code }} — {{ cur.name }}</option>
                         }
                       </select>
-                      <div class="form-text">Choose from world currencies.</div>
+                      <div class="form-text">{{ 'Choose from world currencies.' | t }}</div>
                     }
                   </div>
                 </div>
 
                 <div class="col-12 d-flex flex-wrap align-items-end gap-3">
                   <div class="collateral-status">
-                    <label class="form-label" for="collateralStatus">Status</label>
+                    <label class="form-label" for="collateralStatus">{{ 'Status' | t }}</label>
                     <select id="collateralStatus" class="form-select" [ngModel]="collateralForm().status" (ngModelChange)="updateCollateralField('status', $event)">
-                      @for (s of collateralStatuses; track s) { <option [value]="s">{{ collateralStatusLabels[s] }}</option> }
+                      @for (s of collateralStatuses; track s) { <option [value]="s">{{ collateralStatusLabels[s] | t }}</option> }
                     </select>
                   </div>
                   <div class="d-flex gap-2 pb-1">
                     <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="saveCollateral()">
-                      {{ editingCollateralId() ? 'Save collateral' : 'Add collateral' }}
+                      {{ (editingCollateralId() ? 'Save collateral' : 'Add collateral') | t }}
                     </button>
                     @if (editingCollateralId()) {
-                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelCollateralEdit()">Cancel</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelCollateralEdit()">{{ 'Cancel' | t }}</button>
                     }
                   </div>
                 </div>
@@ -436,19 +436,19 @@
     <div class="col-lg-4">
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-          <h5 class="mb-3">Customer snapshot</h5>
+          <h5 class="mb-3">{{ 'Customer snapshot' | t }}</h5>
           <div class="row g-3">
             <div class="col-6 col-lg-12">
-              <div class="small text-secondary">Monthly income (snapshot)</div>
-              <div class="fw-semibold">{{ a.monthlyIncomeSnapshot }} {{ customerCurrency() }}</div>
+              <div class="small text-secondary">{{ 'Monthly income (snapshot)' | t }}</div>
+              <div class="fw-semibold">{{ a.monthlyIncomeSnapshot | money: customerCurrency() }}</div>
             </div>
             <div class="col-6 col-lg-12">
-              <div class="small text-secondary">Monthly debts (snapshot)</div>
-              <div class="fw-semibold">{{ a.monthlyDebtsSnapshot }} {{ customerCurrency() }}</div>
+              <div class="small text-secondary">{{ 'Monthly debts (snapshot)' | t }}</div>
+              <div class="fw-semibold">{{ a.monthlyDebtsSnapshot | money: customerCurrency() }}</div>
             </div>
             <div class="col-6 col-lg-12">
-              <div class="small text-secondary">Credit score (snapshot)</div>
-              <div class="fw-semibold">{{ a.creditScoreSnapshot ?? '—' }}</div>
+              <div class="small text-secondary">{{ 'Credit score (snapshot)' | t }}</div>
+              <div class="fw-semibold">{{ (a.creditScoreSnapshot ?? '—') | t }}</div>
             </div>
           </div>
         </div>
@@ -456,16 +456,16 @@
 
       <div class="card border-0 shadow-sm">
         <div class="card-body">
-          <h5 class="mb-3">Comments</h5>
+          <h5 class="mb-3">{{ 'Comments' | t }}</h5>
           @if (a.comments.length === 0) {
-            <p class="text-secondary small">No comments yet.</p>
+            <p class="text-secondary small">{{ 'No comments yet.' | t }}</p>
           } @else {
             <div class="d-flex flex-column gap-3 mb-3">
               @for (c of a.comments; track c.id) {
                 <div class="border rounded-3 p-2">
                   <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                    <span class="small fw-semibold">{{ c.author?.fullName || 'System' }}</span>
-                    <span class="badge" [ngClass]="commentBadge[c.type]">{{ commentLabels[c.type] }}</span>
+                    <span class="small fw-semibold">{{ (c.author?.fullName || 'System') | t }}</span>
+                    <span class="badge" [ngClass]="commentBadge[c.type]">{{ commentLabels[c.type] | t }}</span>
                   </div>
                   <div class="small">{{ c.body }}</div>
                   <div class="small text-secondary mt-1">{{ c.createdAt | date: 'medium' }}</div>
@@ -475,10 +475,10 @@
           }
           @if (a.permissions.canComment) {
             <div class="border-top pt-3">
-              <label class="form-label">Add comment</label>
-              <textarea class="form-control mb-2" rows="2" placeholder="Write a note for the application file..."
+              <label class="form-label">{{ 'Add comment' | t }}</label>
+              <textarea class="form-control mb-2" rows="2" [placeholder]="'Write a note for the application file...' | t"
                         [ngModel]="commentBody()" (ngModelChange)="commentBody.set($event)"></textarea>
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="addComment()">Post comment</button>
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="addComment()">{{ 'Post comment' | t }}</button>
             </div>
           }
         </div>
@@ -486,5 +486,5 @@
     </div>
   </div>
 } @else if (loading()) {
-  <p class="text-secondary">Loading...</p>
+  <p class="text-secondary">{{ 'Loading...' | t }}</p>
 }

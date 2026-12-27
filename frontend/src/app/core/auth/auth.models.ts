@@ -1,3 +1,4 @@
+import { NotificationChannel } from '../models/settings.model';
 import { UserRole } from '../models/role';
 
 export interface AuthUser {
@@ -6,9 +7,16 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   fullName: string;
+  phone: string | null;
   role: UserRole;
   roles: string[];
+  jobTitle: string;
+  jobResponsibilities: string;
   twoFactorEnabled: boolean;
+  language: string;
+  displayCurrency: string;
+  notificationChannel: NotificationChannel;
+  profilePictureUrl: string | null;
 }
 
 export interface LoginRequest {

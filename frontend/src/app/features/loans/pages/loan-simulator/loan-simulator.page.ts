@@ -3,9 +3,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CustomersService } from '../../../../core/api/customers.service';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
 import { LoanSimulationsService } from '../../../../core/api/loan-simulations.service';
-import { DEFAULT_CURRENCY, currencyForCountry } from '../../../../core/data/currencies';
+import { CURRENCIES, CurrencyOption, isKnownCurrency } from '../../../../core/data/currencies';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { Customer } from '../../../../core/models/customer.model';
 import { LoanOffer } from '../../../../core/models/loan-offer.model';
+import { DisplayCurrencyService } from '../../../../core/services/display-currency.service';
 import {
   ComparisonResult,
   EligibilityReason,
@@ -18,7 +22,7 @@ interface SimulationApiError {
 
 @Component({
   selector: 'app-loan-simulator-page',
-  imports: [ReactiveFormsModule],
+  imports: [MoneyPipe, ReactiveFormsModule, TranslatePipe],
   templateUrl: './loan-simulator.page.html',
 })
 export class LoanSimulatorPage {
@@ -26,6 +30,8 @@ export class LoanSimulatorPage {
   private readonly customersApi = inject(CustomersService);
   private readonly offersApi = inject(LoanOffersService);
   private readonly simulations = inject(LoanSimulationsService);
+  private readonly displayCurrency = inject(DisplayCurrencyService);
+  private readonly i18n = inject(I18nService);
 
   readonly customers = signal<Customer[]>([]);
   readonly offers = signal<LoanOffer[]>([]);
@@ -35,8 +41,9 @@ export class LoanSimulatorPage {
   readonly error = signal<string | null>(null);
   readonly loading = signal(false);
   readonly comparing = signal(false);
-  readonly currency = signal(DEFAULT_CURRENCY);
-  readonly currencyFor = currencyForCountry;
+  readonly currency = signal(this.displayCurrency.displayCurrency());
+  readonly currencyOptions: readonly CurrencyOption[] = CURRENCIES;
+  readonly isKnownCurrency = isKnownCurrency;
 
   readonly form = this.fb.nonNullable.group({
     customerId: ['', Validators.required],
@@ -46,7 +53,6 @@ export class LoanSimulatorPage {
   });
 
   constructor() {
-    this.form.controls.customerId.valueChanges.subscribe((customerId) => this.syncCurrency(customerId));
     this.customersApi.list({ limit: 100 }).subscribe({
       next: (res) => this.customers.set(res.items.filter((c) => c.status === 'ACTIVE')),
       error: () => this.error.set('Failed to load customers.'),
@@ -114,12 +120,22 @@ export class LoanSimulatorPage {
     this.rejection.set({ context: this.context(needsOffer), reasons });
   }
 
+  onCurrencyChange(event: Event): void {
+    const code = ((event.target as HTMLSelectElement).value ?? '').trim().toUpperCase();
+    if (isKnownCurrency(code)) {
+      this.currency.set(code);
+    }
+  }
+
   private context(needsOffer: boolean): string {
     const values = this.form.getRawValue();
     const customer = this.customers().find((c) => c.id === values.customerId);
     const offer = this.offers().find((o) => o.id === values.offerId);
-    const who = customer ? `${customer.firstName} ${customer.lastName}` : 'Selected customer';
-    return needsOffer && offer ? `Simulation · ${offer.name} · ${who}` : `Offer comparison · ${who}`;
+    const who = customer ? `${customer.firstName} ${customer.lastName}` : this.i18n.t('Selected customer');
+    if (needsOffer && offer) {
+      return `${this.i18n.t('Simulation')} · ${offer.name} · ${who}`;
+    }
+    return `${this.i18n.t('Offer comparison')} · ${who}`;
   }
 
   private formReasons(needsOffer: boolean): EligibilityReason[] {
@@ -159,11 +175,6 @@ export class LoanSimulatorPage {
     return reasons.length > 0
       ? reasons
       : [{ code: 'SIMULATION_ERROR', message: api?.error?.message ?? fallback }];
-  }
-
-  private syncCurrency(customerId: string): void {
-    const customer = this.customers().find((item) => item.id === customerId);
-    this.currency.set(currencyForCountry(customer?.country));
   }
 
   private simulatePayload(): { customerId: string; offerId: string; amount: string; termMonths: number } {

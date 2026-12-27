@@ -1,50 +1,62 @@
-<section class="page-header"><div><p class="eyebrow">Phase 3</p><h2 class="page-title">{{ isEdit() ? 'Edit loan offer' : 'New loan offer' }}</h2></div>
-<a routerLink="/loans/offers" class="btn btn-outline-secondary">Back</a></section>
+<section class="page-header"><div><p class="eyebrow">{{ 'Phase 3' | t }}</p><h2 class="page-title">{{ (isEdit() ? 'Edit loan offer' : 'New loan offer') | t }}</h2></div>
+<a routerLink="/loans/offers" class="btn btn-outline-secondary">{{ 'Back' | t }}</a></section>
 <div class="card border-0 shadow-sm"><div class="card-body">
-  @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+  @if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
   <form [formGroup]="form" (ngSubmit)="save()" class="row g-3">
-    <div class="col-md-5"><label class="form-label">Name *</label><input class="form-control" formControlName="name" /></div>
-    <div class="col-md-4"><label class="form-label">Slug *</label><input class="form-control" formControlName="slug" /></div>
-    <div class="col-md-3"><label class="form-label">Type *</label><select class="form-select" formControlName="type"><option value="PERSONAL">Personal</option><option value="HOME">Home</option><option value="AUTO">Auto</option><option value="BUSINESS">Business</option></select></div>
-    <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" rows="2" formControlName="description"></textarea></div>
-    <div class="col-md-3"><label class="form-label">Annual interest rate (%) *</label><input class="form-control" formControlName="annualInterestRate" /></div>
+    <div class="col-md-5"><label class="form-label">{{ 'Name *' | t }}</label><input class="form-control" formControlName="name" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'Slug *' | t }}</label><input class="form-control" formControlName="slug" /></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Type *' | t }}</label><select class="form-select" formControlName="type"><option value="PERSONAL">{{ 'Personal' | t }}</option><option value="HOME">{{ 'Home' | t }}</option><option value="AUTO">{{ 'Auto' | t }}</option><option value="BUSINESS">{{ 'Business' | t }}</option></select></div>
+    <div class="col-md-4">
+      <label class="form-label" for="offerCurrency">{{ 'Currency *' | t }}</label>
+      <select id="offerCurrency" class="form-select" formControlName="currency">
+        @if (!isKnownCurrency(form.controls.currency.value)) {
+          <option [value]="form.controls.currency.value">{{ form.controls.currency.value }}</option>
+        }
+        @for (cur of currencies; track cur.code) {
+          <option [value]="cur.code" [selected]="cur.code === form.controls.currency.value">{{ cur.code }} — {{ cur.name }}</option>
+        }
+      </select>
+      <div class="form-text">{{ 'All amounts and limits on this offer are expressed in this currency.' | t }}</div>
+    </div>
+    <div class="col-md-8"><label class="form-label">{{ 'Description' | t }}</label><textarea class="form-control" rows="2" formControlName="description"></textarea></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Annual interest rate (%) *' | t }}</label><input class="form-control" formControlName="annualInterestRate" /></div>
     <div class="col-md-3">
-      <label class="form-label">Min amount *</label>
+      <label class="form-label">{{ 'Min amount *' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="minAmount" />
-        <span class="input-group-text">{{ defaultCurrency }}</span>
+        <span class="input-group-text">{{ form.controls.currency.value }}</span>
       </div>
     </div>
     <div class="col-md-3">
-      <label class="form-label">Max amount *</label>
+      <label class="form-label">{{ 'Max amount *' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="maxAmount" />
-        <span class="input-group-text">{{ defaultCurrency }}</span>
+        <span class="input-group-text">{{ form.controls.currency.value }}</span>
       </div>
     </div>
-    <div class="col-md-3"><label class="form-label">Min term (months) *</label><input type="number" class="form-control" formControlName="minTermMonths" /></div>
-    <div class="col-md-3"><label class="form-label">Max term (months) *</label><input type="number" class="form-control" formControlName="maxTermMonths" /></div>
-    <div class="col-md-3"><label class="form-label">Processing fee rate (%)</label><input class="form-control" formControlName="processingFeeRate" /></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Min term (months) *' | t }}</label><input type="number" class="form-control" formControlName="minTermMonths" /></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Max term (months) *' | t }}</label><input type="number" class="form-control" formControlName="maxTermMonths" /></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Processing fee rate (%)' | t }}</label><input class="form-control" formControlName="processingFeeRate" /></div>
     <div class="col-md-3">
-      <label class="form-label">Processing fee fixed</label>
+      <label class="form-label">{{ 'Processing fee fixed' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="processingFeeFixed" />
-        <span class="input-group-text">{{ defaultCurrency }}</span>
+        <span class="input-group-text">{{ form.controls.currency.value }}</span>
       </div>
     </div>
     <div class="col-md-3">
-      <label class="form-label">Min monthly income</label>
+      <label class="form-label">{{ 'Min monthly income' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="minMonthlyIncome" />
-        <span class="input-group-text">{{ defaultCurrency }}</span>
+        <span class="input-group-text">{{ form.controls.currency.value }}</span>
       </div>
     </div>
-    <div class="col-md-3"><label class="form-label">Max DTI ratio (%)</label><input class="form-control" formControlName="maxDebtToIncomeRatio" /></div>
-    <div class="col-md-3"><label class="form-label">Min credit score</label><input type="number" class="form-control" formControlName="minCreditScore" /></div>
-    <div class="col-md-3"><label class="form-label">Min age</label><input type="number" class="form-control" formControlName="minAge" /></div>
-    <div class="col-md-3 form-check mt-4 ms-2"><input class="form-check-input" type="checkbox" formControlName="employmentRequired" id="employmentRequired"><label class="form-check-label" for="employmentRequired">Employment required</label></div>
-    <div class="col-md-3 form-check mt-4"><input class="form-check-input" type="checkbox" formControlName="collateralRequired" id="collateralRequired"><label class="form-check-label" for="collateralRequired">Collateral required</label></div>
-    <div class="col-md-2 form-check mt-4"><input class="form-check-input" type="checkbox" formControlName="isActive" id="isActive"><label class="form-check-label" for="isActive">Active</label></div>
-    <div class="col-12"><button class="btn btn-primary" type="submit" [disabled]="loading()">{{ loading() ? 'Saving…' : 'Save offer' }}</button></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Max DTI ratio (%)' | t }}</label><input class="form-control" formControlName="maxDebtToIncomeRatio" /></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Min credit score' | t }}</label><input type="number" class="form-control" formControlName="minCreditScore" /></div>
+    <div class="col-md-3"><label class="form-label">{{ 'Min age' | t }}</label><input type="number" class="form-control" formControlName="minAge" /></div>
+    <div class="col-md-3 form-check mt-4 ms-2"><input class="form-check-input" type="checkbox" formControlName="employmentRequired" id="employmentRequired"><label class="form-check-label" for="employmentRequired">{{ 'Employment required' | t }}</label></div>
+    <div class="col-md-3 form-check mt-4"><input class="form-check-input" type="checkbox" formControlName="collateralRequired" id="collateralRequired"><label class="form-check-label" for="collateralRequired">{{ 'Collateral required' | t }}</label></div>
+    <div class="col-md-2 form-check mt-4"><input class="form-check-input" type="checkbox" formControlName="isActive" id="isActive"><label class="form-check-label" for="isActive">{{ 'Active' | t }}</label></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit" [disabled]="loading()">{{ (loading() ? 'Saving…' : 'Save offer') | t }}</button></div>
   </form>
 </div></div>

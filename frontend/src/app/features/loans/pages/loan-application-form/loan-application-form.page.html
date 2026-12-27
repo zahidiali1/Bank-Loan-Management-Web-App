@@ -1,22 +1,22 @@
 <section class="page-header">
   <div>
-    <p class="eyebrow">Loan applications</p>
-    <h2 class="page-title">{{ isEdit() ? 'Edit draft application' : 'New loan application' }}</h2>
-    <p class="page-subtitle">Draft an application for a customer and a loan offer. Once saved, you can submit it for review from the application page.</p>
+    <p class="eyebrow">{{ 'Loan applications' | t }}</p>
+    <h2 class="page-title">{{ (isEdit() ? 'Edit draft application' : 'New loan application') | t }}</h2>
+    <p class="page-subtitle">{{ 'Draft an application for a customer and a loan offer. Once saved, you can submit it for review from the application page.' | t }}</p>
   </div>
-  <a routerLink="/loans/applications" class="btn btn-outline-secondary">Back</a>
+  <a routerLink="/loans/applications" class="btn btn-outline-secondary">{{ 'Back' | t }}</a>
 </section>
 
 <div class="card border-0 shadow-sm">
   <div class="card-body">
-    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
-    @if (loading()) { <p class="text-secondary">Loading...</p> }
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
+    @if (loading()) { <p class="text-secondary">{{ 'Loading...' | t }}</p> }
 
     <form [formGroup]="form" (ngSubmit)="save()" class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">Customer *</label>
+        <label class="form-label">{{ 'Customer *' | t }}</label>
         <select class="form-select" formControlName="customerId">
-          <option value="">Choose a customer…</option>
+          <option value="">{{ 'Choose a customer…' | t }}</option>
           @if (currentCustomer(); as cc) {
             <option [value]="cc.id">{{ cc.fullName }} · {{ cc.nationalId }}</option>
           }
@@ -27,97 +27,97 @@
           }
         </select>
         @if (isEdit()) {
-          <div class="form-text">The customer cannot be changed on an existing application.</div>
+          <div class="form-text">{{ 'The customer cannot be changed on an existing application.' | t }}</div>
         }
         @if (form.controls.customerId.touched && form.controls.customerId.invalid) {
-          <div class="text-danger small">Select a customer.</div>
+          <div class="text-danger small">{{ 'Select a customer.' | t }}</div>
         }
       </div>
 
       <div class="col-md-6">
-        <label class="form-label">Loan offer *</label>
+        <label class="form-label">{{ 'Loan offer *' | t }}</label>
         <select class="form-select" formControlName="loanOfferId">
-          <option value="">Choose a loan offer…</option>
+          <option value="">{{ 'Choose a loan offer…' | t }}</option>
           @if (currentOffer(); as co) {
             @if (!isOfferInList(co.id)) {
-              <option [value]="co.id">{{ co.name }} (inactive)</option>
+              <option [value]="co.id">{{ co.name }} ({{ 'inactive' | t }})</option>
             }
           }
           @for (o of offers(); track o.id) {
-            <option [value]="o.id">{{ o.name }} ({{ o.type }}, {{ o.annualInterestRate }}%)</option>
+            <option [value]="o.id">{{ o.name }} ({{ o.type | t }}, {{ o.annualInterestRate }}%)</option>
           }
         </select>
         @if (form.controls.loanOfferId.touched && form.controls.loanOfferId.invalid) {
-          <div class="text-danger small">Select a loan offer.</div>
+          <div class="text-danger small">{{ 'Select a loan offer.' | t }}</div>
         }
       </div>
 
       @if (selectedOffer(); as offer) {
         <div class="col-12">
           <div class="alert alert-light border py-2 mb-0 small">
-            <strong>{{ offer.name }}</strong> · {{ offer.annualInterestRate }}% annual rate
-            · Amount {{ offer.minAmount }} – {{ offer.maxAmount }} {{ defaultCurrency }}
-            · Term {{ offer.minTermMonths }}–{{ offer.maxTermMonths }} months
-            @if (offer.collateralRequired) { · <span class="text-danger">Collateral required</span> }
+            <strong>{{ offer.name }}</strong> · {{ offer.annualInterestRate }}% {{ 'annual rate' | t }}
+            · {{ 'Amount' | t }} {{ offer.minAmount | money: offer.currency }} – {{ offer.maxAmount | money: offer.currency }}
+            · {{ 'Term' | t }} {{ offer.minTermMonths }}–{{ offer.maxTermMonths }} {{ 'months' | t }}
+            @if (offer.collateralRequired) { · <span class="text-danger">{{ 'Collateral required' | t }}</span> }
           </div>
         </div>
       } @else if (currentOffer(); as co) {
         <div class="col-12">
           <div class="alert alert-warning py-2 mb-0 small">
-            {{ co.name }} is inactive. Choose an active loan offer to save this draft.
+            {{ co.name }} {{ 'is inactive. Choose an active loan offer to save this draft.' | t }}
           </div>
         </div>
       }
 
       <div class="col-md-4">
-        <label class="form-label">Requested amount *</label>
+        <label class="form-label">{{ 'Requested amount *' | t }}</label>
         <div class="input-group">
-          <input class="form-control" formControlName="requestedAmount" placeholder="e.g. 20000.00" />
+          <input class="form-control" formControlName="requestedAmount" [placeholder]="'e.g. 20000.00' | t" />
           <span class="input-group-text">{{ currency() }}</span>
         </div>
         @if (form.controls.requestedAmount.touched && form.controls.requestedAmount.invalid) {
-          <div class="text-danger small">Enter a positive amount with up to 2 decimals.</div>
+          <div class="text-danger small">{{ 'Enter a positive amount with up to 2 decimals.' | t }}</div>
         }
       </div>
 
       <div class="col-md-4">
-        <label class="form-label">Requested term (months) *</label>
+        <label class="form-label">{{ 'Requested term (months) *' | t }}</label>
         <input type="number" class="form-control" formControlName="requestedTermMonths" min="1" max="600" />
         @if (form.controls.requestedTermMonths.touched && form.controls.requestedTermMonths.invalid) {
-          <div class="text-danger small">Enter a term between 1 and 600 months.</div>
+          <div class="text-danger small">{{ 'Enter a term between 1 and 600 months.' | t }}</div>
         }
       </div>
 
       <div class="col-md-4">
-        <label class="form-label">Purpose *</label>
-        <input class="form-control" formControlName="purpose" maxlength="255" placeholder="e.g. Home renovation" />
+        <label class="form-label">{{ 'Purpose *' | t }}</label>
+        <input class="form-control" formControlName="purpose" maxlength="255" [placeholder]="'e.g. Home renovation' | t" />
         @if (form.controls.purpose.touched && form.controls.purpose.invalid) {
-          <div class="text-danger small">A purpose is required (max 255 characters).</div>
+          <div class="text-danger small">{{ 'A purpose is required (max 255 characters).' | t }}</div>
         }
       </div>
 
       <div class="col-12">
-        <label class="form-label d-block">Currency *</label>
+        <label class="form-label d-block">{{ 'Currency *' | t }}</label>
         <div class="d-flex flex-wrap gap-3 mb-2">
           <div class="form-check mb-0">
             <input class="form-check-input" type="radio" name="applicationCurrencyMode" id="applicationCurrencyNationality"
                    value="NATIONALITY" [checked]="currencyMode() === 'NATIONALITY'"
                    (change)="setCurrencyMode('NATIONALITY')" />
-            <label class="form-check-label" for="applicationCurrencyNationality">Based on nationality</label>
+            <label class="form-check-label" for="applicationCurrencyNationality">{{ 'Based on nationality' | t }}</label>
           </div>
           <div class="form-check mb-0">
             <input class="form-check-input" type="radio" name="applicationCurrencyMode" id="applicationCurrencyManual"
                    value="MANUAL" [checked]="currencyMode() === 'MANUAL'"
                    (change)="setCurrencyMode('MANUAL')" />
-            <label class="form-check-label" for="applicationCurrencyManual">Manual</label>
+            <label class="form-check-label" for="applicationCurrencyManual">{{ 'Manual' | t }}</label>
           </div>
         </div>
         <div class="application-currency-control">
           @if (currencyMode() === 'NATIONALITY') {
-            <input class="form-control" [value]="currency()" readonly aria-label="Currency based on nationality" />
+            <input class="form-control" [value]="currency()" readonly [aria-label]="'Currency based on nationality' | t" />
             <div class="form-text">{{ nationalityCurrencyHint() }}</div>
           } @else {
-            <select class="form-select" aria-label="Manual currency" [value]="currency()" (change)="onManualCurrencyChange($event)">
+            <select class="form-select" [aria-label]="'Manual currency' | t" [value]="currency()" (change)="onManualCurrencyChange($event)">
               @if (!isKnownCurrency(currency())) {
                 <option [value]="currency()">{{ currency() }}</option>
               }
@@ -125,16 +125,16 @@
                 <option [value]="cur.code" [selected]="cur.code === currency()">{{ cur.code }} — {{ cur.name }}</option>
               }
             </select>
-            <div class="form-text">Choose from world currencies.</div>
+            <div class="form-text">{{ 'Choose from world currencies.' | t }}</div>
           }
         </div>
       </div>
 
       <div class="col-12 d-flex gap-2">
         <button class="btn btn-primary" type="submit" [disabled]="saving() || loading()">
-          {{ saving() ? 'Saving…' : (isEdit() ? 'Save changes' : 'Create draft') }}
+          {{ (saving() ? 'Saving…' : (isEdit() ? 'Save changes' : 'Create draft')) | t }}
         </button>
-        <a class="btn btn-outline-secondary" routerLink="/loans/applications">Cancel</a>
+        <a class="btn btn-outline-secondary" routerLink="/loans/applications">{{ 'Cancel' | t }}</a>
       </div>
     </form>
   </div>

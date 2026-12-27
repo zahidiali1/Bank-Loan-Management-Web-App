@@ -11,10 +11,12 @@ import {
   LoanApplicationSummary,
 } from '../../../../core/models/loan-application.model';
 import { UserRole } from '../../../../core/models/role';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-loan-application-list-page',
-  imports: [DatePipe, FormsModule, NgClass, RouterLink],
+  imports: [DatePipe, FormsModule, MoneyPipe, NgClass, RouterLink, TranslatePipe],
   templateUrl: './loan-application-list.page.html',
 })
 export class LoanApplicationListPage {

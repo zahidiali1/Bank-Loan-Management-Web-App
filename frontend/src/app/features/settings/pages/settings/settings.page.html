@@ -1,0 +1,212 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">{{ 'Account' | t }}</p>
+    <h2 class="page-title">{{ 'Settings' | t }}</h2>
+    <p class="page-subtitle">{{ 'Customise your interface, notifications and profile picture.' | t }}</p>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="mb-1">{{ 'Preferences' | t }}</h5>
+        <p class="text-secondary small mb-4">{{ 'Choose how the dashboard looks and how you are notified.' | t }}</p>
+
+        @if (preferencesError()) {
+          <div class="alert alert-danger py-2">{{ preferencesError() }}</div>
+        }
+        @if (preferencesSuccess()) {
+          <div class="alert alert-success py-2">{{ preferencesSuccess() }}</div>
+        }
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="settingsLanguage">{{ 'Interface language' | t }}</label>
+          <input
+            class="form-control mb-2"
+            type="search"
+            [placeholder]="'Filter languages by name or code...' | t"
+            [ngModel]="languageQuery()"
+            (ngModelChange)="languageQuery.set($event)"
+            [attr.aria-label]="'Filter languages' | t"
+          />
+          <select
+            id="settingsLanguage"
+            class="form-select"
+            size="8"
+            [ngModel]="language()"
+            (ngModelChange)="selectLanguage($event)"
+          >
+            @for (row of languageRows(); track row.code) {
+              <option [value]="row.code" [selected]="row.code === language()">{{ row.label }}</option>
+            }
+          </select>
+          <div class="form-text">
+            @if (selectedLanguageTranslated()) {
+              {{ 'Selected:' | t }} <strong>{{ selectedLanguageLabel() }}</strong>.
+              {{ 'This language is translated across the interface.' | t }}
+            } @else {
+              {{ 'Selected:' | t }} <strong>{{ selectedLanguageLabel() }}</strong>.
+              {{ 'This language is not translated yet; the interface falls back to English.' | t }}
+            }
+          </div>
+          <div class="small text-secondary mt-1">
+            {{ 'Translated languages:' | t }}
+            @for (lang of translatedLanguages(); track lang.code; let last = $last) {
+              <span>{{ lang.nativeName }}{{ last ? '.' : ', ' }}</span>
+            }
+            {{ 'All other languages are listed and can be selected, with English as fallback.' | t }}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="settingsCurrency">{{ 'Display currency' | t }}</label>
+          <select
+            id="settingsCurrency"
+            class="form-select"
+            [ngModel]="displayCurrency()"
+            (ngModelChange)="displayCurrency.set($event)"
+          >
+            @for (cur of currencyOptions; track cur.code) {
+              <option [value]="cur.code" [selected]="cur.code === displayCurrency()">{{ cur.code }} — {{ cur.name }}</option>
+            }
+          </select>
+          <div class="form-text">
+            {{ 'Amounts across the dashboard are converted with current exchange rates and shown in this currency. New loan offers, loan applications and the simulator use it as their default currency.' | t }}
+          </div>
+          <div class="small text-secondary mt-1">
+            @if (ratesLoading()) {
+              {{ 'Loading exchange rates…' | t }}
+            } @else if (ratesMeta(); as meta) {
+              {{ 'Exchange rates updated' | t }} {{ meta.fetchedAt | date: 'medium' }}
+              ({{ meta.source === 'live' ? ('live rates' | t) : ('offline snapshot' | t) }}).
+            } @else if (ratesError()) {
+              <span class="text-warning-emphasis">{{ ratesError() }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <span class="form-label fw-semibold d-block">{{ 'Notifications' | t }}</span>
+          <div class="row g-2">
+            @for (channel of channels; track channel.value) {
+              <div class="col-12 col-md-4">
+                <label
+                  class="channel-option d-flex flex-column h-100"
+                  [ngClass]="{ selected: notificationChannel() === channel.value }"
+                  [for]="'channel-' + channel.value"
+                >
+                  <span class="d-flex align-items-center gap-2 fw-semibold mb-1">
+                    <input
+                      class="form-check-input mt-0"
+                      type="radio"
+                      name="notificationChannel"
+                      [id]="'channel-' + channel.value"
+                      [value]="channel.value"
+                      [ngModel]="notificationChannel()"
+                      (ngModelChange)="notificationChannel.set($event)"
+                    />
+                    <i class="bi {{ channel.icon }}" aria-hidden="true"></i>
+                    {{ channelTitle(channel.value) | t }}
+                  </span>
+                  <span class="small text-secondary">{{ channelDescription(channel.value) | t }}</span>
+                </label>
+              </div>
+            }
+          </div>
+          <div class="form-text">
+            {{ 'Email delivery will be switched on when the notifications module (Phase 7) is available. Desktop notifications can be enabled now.' | t }}
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <span class="badge" [ngClass]="{
+              'text-bg-success': notificationPermission() === 'granted',
+              'text-bg-danger': notificationPermission() === 'denied',
+              'text-bg-secondary': notificationPermission() === 'default' || notificationPermission() === 'unsupported'
+            }">{{ permissionLabel() | t }}</span>
+            @if (notificationSupported) {
+              @if (notificationPermission() === 'default') {
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="requestBrowserPermission()">
+                  <i class="bi bi-bell me-1"></i>{{ 'Enable desktop notifications' | t }}
+                </button>
+              }
+              @if (notificationPermission() === 'granted') {
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="sendTestNotification()">
+                  <i class="bi bi-send me-1"></i>{{ 'Send test notification' | t }}
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" [disabled]="savingPreferences() || !user()" (click)="savePreferences()">
+          @if (savingPreferences()) {
+            {{ 'Saving…' | t }}
+          } @else {
+            {{ 'Save preferences' | t }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="mb-1">{{ 'Account information' | t }}</h5>
+        <p class="text-secondary small mb-4">{{ 'Your account details are read-only. Only the profile picture can be changed.' | t }}</p>
+
+        @if (avatarError()) {
+          <div class="alert alert-danger py-2">{{ avatarError() }}</div>
+        }
+        @if (avatarSuccess()) {
+          <div class="alert alert-success py-2">{{ avatarSuccess() }}</div>
+        }
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+          @if (user()?.profilePictureUrl; as picture) {
+            <img class="profile-avatar" [src]="picture" [alt]="'Profile picture' | t" />
+          } @else {
+            <span class="profile-avatar" aria-hidden="true">{{ userInitials() }}</span>
+          }
+          <div>
+            <div class="fw-semibold">{{ user()?.fullName || 'User' }}</div>
+            <div class="small text-secondary mb-2">{{ (user()?.jobTitle || '') | t }}</div>
+            <div class="d-flex flex-wrap gap-2">
+              <label class="btn btn-sm btn-outline-primary mb-0" [class.disabled]="uploadingAvatar()">
+                <i class="bi bi-upload me-1"></i>
+                {{ uploadingAvatar() ? ('Uploading…' | t) : ('Upload picture' | t) }}
+                <input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" (change)="onAvatarSelected($event)" [disabled]="uploadingAvatar()" />
+              </label>
+              @if (user()?.profilePictureUrl) {
+                <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="uploadingAvatar()" (click)="removeAvatar()">
+                  <i class="bi bi-trash me-1"></i>{{ 'Remove' | t }}
+                </button>
+              }
+            </div>
+            <div class="form-text">{{ 'JPEG, PNG or WebP · maximum 2 MB.' | t }}</div>
+          </div>
+        </div>
+
+        @if (user(); as u) {
+          <dl class="row mb-0 account-details">
+            <dt class="col-sm-4">{{ 'Full name' | t }}</dt>
+            <dd class="col-sm-8">{{ u.fullName }}</dd>
+
+            <dt class="col-sm-4">{{ 'Email' | t }}</dt>
+            <dd class="col-sm-8">{{ u.email }}</dd>
+
+            <dt class="col-sm-4">{{ 'Phone number' | t }}</dt>
+            <dd class="col-sm-8">{{ u.phone || '—' }}</dd>
+
+            <dt class="col-sm-4">{{ 'Job role' | t }}</dt>
+            <dd class="col-sm-8">{{ (u.jobTitle || '—') | t }}</dd>
+
+            <dt class="col-sm-4">{{ 'Job responsibilities' | t }}</dt>
+            <dd class="col-sm-8 mb-0">{{ (u.jobResponsibilities || '—') | t }}</dd>
+          </dl>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -25,6 +25,7 @@ export interface SimulationOffer {
   id: string;
   name: string;
   type: string;
+  currency: string;
   annualInterestRate: string;
 }
 

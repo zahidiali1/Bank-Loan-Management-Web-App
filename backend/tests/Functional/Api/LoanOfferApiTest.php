@@ -63,6 +63,32 @@ final class LoanOfferApiTest extends WebTestCase
         self::assertSame(1, $this->decode()['pagination']['total']);
     }
 
+    public function testOfferCurrencyCanBeChosenAndDefaultsToMad(): void
+    {
+        $this->createUser('manager@bank.local', 'Password123!', AppUser::ROLE_LENDING_MANAGER);
+        $token = $this->login('manager@bank.local', 'Password123!');
+
+        $payload = $this->validPayload();
+        unset($payload['currency']);
+        $this->json('POST', '/api/loan-offers', $payload, $token);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('MAD', $this->decode()['loanOffer']['currency']);
+        $defaultId = $this->decode()['loanOffer']['id'];
+
+        $this->json('POST', '/api/loan-offers', $this->validPayload(['slug' => 'usd-offer', 'currency' => 'usd']), $token);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('USD', $this->decode()['loanOffer']['currency']);
+        $usdId = $this->decode()['loanOffer']['id'];
+
+        $this->json('PUT', '/api/loan-offers/'.$usdId, $this->validPayload(['slug' => 'usd-offer', 'currency' => 'EUR']), $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame('EUR', $this->decode()['loanOffer']['currency']);
+
+        $this->json('PUT', '/api/loan-offers/'.$defaultId, ['currency' => 'US'], $token);
+        self::assertResponseStatusCodeSame(422);
+        self::assertArrayHasKey('currency', $this->decode()['errors']);
+    }
+
     public function testValidationRejectsInvalidRanges(): void
     {
         $this->createUser('manager@bank.local', 'Password123!', AppUser::ROLE_LENDING_MANAGER);

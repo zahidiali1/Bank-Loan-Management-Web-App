@@ -168,6 +168,18 @@ final class LoanOfferController extends AbstractController
                 $o->setType($v);
             }
         }
+        if ($isCreate || $has('currency')) {
+            $raw = $p['currency'] ?? 'MAD';
+            if ($isCreate && ($raw === null || $raw === '')) {
+                $raw = 'MAD';
+            }
+            $v = is_string($raw) ? strtoupper(trim($raw)) : '';
+            if (!preg_match('/^[A-Z]{3}$/', $v)) {
+                $errors['currency'][] = 'Currency must be a 3-letter code.';
+            } else {
+                $o->setCurrency($v);
+            }
+        }
         if ($has('description')) {
             $v = $str($p['description'] ?? null);
             $o->setDescription($v);
@@ -320,6 +332,7 @@ final class LoanOfferController extends AbstractController
             'name' => $o->getName(),
             'slug' => $o->getSlug(),
             'type' => $o->getType(),
+            'currency' => $o->getCurrency(),
             'description' => $o->getDescription(),
             'annualInterestRate' => $o->getAnnualInterestRate(),
             'minAmount' => $o->getMinAmount(),

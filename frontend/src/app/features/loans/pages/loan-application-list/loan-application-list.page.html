@@ -1,10 +1,10 @@
 <section class="page-header">
   <div>
-    <h2 class="page-title">Loan applications</h2>
-    <p class="page-subtitle">Track applications from draft through review and decision.</p>
+    <h2 class="page-title">{{ 'Loan applications' | t }}</h2>
+    <p class="page-subtitle">{{ 'Track applications from draft through review and decision.' | t }}</p>
   </div>
   @if (canCreate()) {
-    <a class="btn btn-primary" routerLink="/loans/applications/new"><i class="bi bi-plus-lg me-1"></i>New application</a>
+    <a class="btn btn-primary" routerLink="/loans/applications/new"><i class="bi bi-plus-lg me-1"></i>{{ 'New application' | t }}</a>
   }
 </section>
 
@@ -12,33 +12,33 @@
   <div class="card-body">
     <div class="row g-2 mb-3">
       <div class="col-md-5">
-        <input class="form-control" placeholder="Search reference, customer or purpose..." [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="load()" />
+        <input class="form-control" [placeholder]="'Search reference, customer or purpose...' | t" [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="load()" />
       </div>
       <div class="col-md-3">
         <select class="form-select" [ngModel]="status()" (ngModelChange)="onStatusChange($event)">
-          <option value="">All statuses</option>
-          @for (s of statuses; track s) { <option [value]="s">{{ statusLabels[s] }}</option> }
+          <option value="">{{ 'All statuses' | t }}</option>
+          @for (s of statuses; track s) { <option [value]="s">{{ statusLabels[s] | t }}</option> }
         </select>
       </div>
-      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">Search</button></div>
-      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="clearFilters()">Clear</button></div>
-      <div class="col-auto ms-auto text-secondary small align-self-center">{{ total() }} result(s)</div>
+      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">{{ 'Search' | t }}</button></div>
+      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="clearFilters()">{{ 'Clear' | t }}</button></div>
+      <div class="col-auto ms-auto text-secondary small align-self-center">{{ total() }} {{ 'result(s)' | t }}</div>
     </div>
 
-    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
-    @if (loading()) { <p class="text-secondary">Loading...</p> }
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
+    @if (loading()) { <p class="text-secondary">{{ 'Loading...' | t }}</p> }
 
     <div class="table-responsive">
       <table class="table align-middle">
         <thead>
           <tr>
-            <th>Reference</th>
-            <th>Customer</th>
-            <th>Loan offer</th>
-            <th>Requested</th>
-            <th>Purpose</th>
-            <th>Status</th>
-            <th>Created</th>
+            <th>{{ 'Reference' | t }}</th>
+            <th>{{ 'Customer' | t }}</th>
+            <th>{{ 'Loan offer' | t }}</th>
+            <th>{{ 'Requested' | t }}</th>
+            <th>{{ 'Purpose' | t }}</th>
+            <th>{{ 'Status' | t }}</th>
+            <th>{{ 'Created' | t }}</th>
             <th></th>
           </tr>
         </thead>
@@ -46,22 +46,22 @@
           @for (item of items(); track item.id) {
             <tr>
               <td><a class="fw-semibold" [routerLink]="['/loans/applications', item.id]">{{ item.reference }}</a></td>
-              <td>{{ item.customer?.fullName || '—' }}</td>
-              <td>{{ item.loanOffer?.name || '—' }}</td>
+              <td>{{ (item.customer?.fullName || '—') | t }}</td>
+              <td>{{ (item.loanOffer?.name || '—') | t }}</td>
               <td>
-                <div>{{ item.requestedAmount }} {{ item.currency }}</div>
-                <div class="small text-secondary">{{ item.requestedTermMonths }} months</div>
+                <div>{{ item.requestedAmount | money: item.currency }}</div>
+                <div class="small text-secondary">{{ item.requestedTermMonths }} {{ 'months' | t }}</div>
               </td>
               <td>{{ item.purpose }}</td>
-              <td><span class="badge" [ngClass]="statusBadge[item.status]">{{ statusLabels[item.status] }}</span></td>
+              <td><span class="badge" [ngClass]="statusBadge[item.status]">{{ statusLabels[item.status] | t }}</span></td>
               <td class="small text-secondary">{{ item.createdAt | date: 'mediumDate' }}</td>
               <td class="text-end">
-                <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/applications', item.id]">View</a>
+                <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/applications', item.id]">{{ 'View' | t }}</a>
               </td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="8" class="text-secondary py-4 text-center">No loan applications found.</td></tr>
+              <tr><td colspan="8" class="text-secondary py-4 text-center">{{ 'No loan applications found.' | t }}</td></tr>
             }
           }
         </tbody>

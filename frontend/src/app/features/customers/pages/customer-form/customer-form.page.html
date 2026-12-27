@@ -1,31 +1,31 @@
 <section class="page-header">
   <div>
-    <p class="eyebrow">Phase 3</p>
-    <h2 class="page-title">{{ isEdit() ? 'Edit customer' : 'New customer' }}</h2>
+    <p class="eyebrow">{{ 'Phase 3' | t }}</p>
+    <h2 class="page-title">{{ (isEdit() ? 'Edit customer' : 'New customer') | t }}</h2>
   </div>
-  <a routerLink="/customers" class="btn btn-outline-secondary">Back</a>
+  <a routerLink="/customers" class="btn btn-outline-secondary">{{ 'Back' | t }}</a>
 </section>
 
 <div class="card border-0 shadow-sm"><div class="card-body">
-  @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+  @if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
   <form [formGroup]="form" (ngSubmit)="save()" class="row g-3">
-    <div class="col-md-4"><label class="form-label">First name *</label><input class="form-control" formControlName="firstName" /></div>
-    <div class="col-md-4"><label class="form-label">Last name *</label><input class="form-control" formControlName="lastName" /></div>
-    <div class="col-md-4"><label class="form-label">National ID *</label><input class="form-control" formControlName="nationalId" /></div>
-    <div class="col-md-4"><label class="form-label">Email</label><input type="email" class="form-control" formControlName="email" /></div>
-    <div class="col-md-4"><label class="form-label">Phone</label><input class="form-control" formControlName="phone" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'First name *' | t }}</label><input class="form-control" formControlName="firstName" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'Last name *' | t }}</label><input class="form-control" formControlName="lastName" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'National ID *' | t }}</label><input class="form-control" formControlName="nationalId" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'Email' | t }}</label><input type="email" class="form-control" formControlName="email" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'Phone' | t }}</label><input class="form-control" formControlName="phone" /></div>
     <div class="col-md-4">
-      <label class="form-label">Date of birth *</label>
+      <label class="form-label">{{ 'Date of birth *' | t }}</label>
       <input type="date" class="form-control" formControlName="dateOfBirth" [class.is-invalid]="underAge()" />
-      @if (underAge()) { <div class="invalid-feedback d-block">Age must be greater than 21</div> }
+      @if (underAge()) { <div class="invalid-feedback d-block">{{ 'Age must be greater than 21' | t }}</div> }
     </div>
-    <div class="col-md-4"><label class="form-label">External ref</label><input class="form-control" formControlName="externalRef" /></div>
-    <div class="col-md-8"><label class="form-label">Address line 1 *</label><input class="form-control" formControlName="addressLine1" /></div>
-    <div class="col-md-4"><label class="form-label">Address line 2</label><input class="form-control" formControlName="addressLine2" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'External ref' | t }}</label><input class="form-control" formControlName="externalRef" /></div>
+    <div class="col-md-8"><label class="form-label">{{ 'Address line 1 *' | t }}</label><input class="form-control" formControlName="addressLine1" /></div>
+    <div class="col-md-4"><label class="form-label">{{ 'Address line 2' | t }}</label><input class="form-control" formControlName="addressLine2" /></div>
     <div class="col-md-4">
-      <label class="form-label">Country *</label>
+      <label class="form-label">{{ 'Country *' | t }}</label>
       <select class="form-select" formControlName="country" [disabled]="locationsLoading()">
-        <option value="">{{ locationsLoading() ? 'Loading countries…' : 'Choose a country…' }}</option>
+        <option value="">{{ (locationsLoading() ? 'Loading countries…' : 'Choose a country…') | t }}</option>
         @for (group of countryGroups(); track group.continent) {
           <optgroup [label]="group.continent">
             @for (country of group.countries; track country.code) {
@@ -33,52 +33,52 @@
             }
           </optgroup>
         }
-        <option [value]="otherValue">Other</option>
+        <option [value]="otherValue">{{ 'Other' | t }}</option>
       </select>
       @if (isOtherCountry()) {
-        <input class="form-control mt-2" formControlName="customCountry" placeholder="Enter country" [class.is-invalid]="form.controls.customCountry.invalid && form.controls.customCountry.touched" />
-        @if (form.controls.customCountry.invalid && form.controls.customCountry.touched) { <div class="invalid-feedback d-block">Country is required.</div> }
+        <input class="form-control mt-2" formControlName="customCountry" [placeholder]="'Enter country' | t" [class.is-invalid]="form.controls.customCountry.invalid && form.controls.customCountry.touched" />
+        @if (form.controls.customCountry.invalid && form.controls.customCountry.touched) { <div class="invalid-feedback d-block">{{ 'Country is required.' | t }}</div> }
       }
     </div>
     <div class="col-md-4">
-      <label class="form-label">City *</label>
+      <label class="form-label">{{ 'City *' | t }}</label>
       <select class="form-select" formControlName="city">
-        <option value="">Choose a city…</option>
+        <option value="">{{ 'Choose a city…' | t }}</option>
         @for (city of cities(); track city) { <option [value]="city">{{ city }}</option> }
-        <option [value]="otherValue">Other</option>
+        <option [value]="otherValue">{{ 'Other' | t }}</option>
       </select>
       @if (isOtherCity()) {
-        <input class="form-control mt-2" formControlName="customCity" placeholder="Enter city" [class.is-invalid]="form.controls.customCity.invalid && form.controls.customCity.touched" />
-        @if (form.controls.customCity.invalid && form.controls.customCity.touched) { <div class="invalid-feedback d-block">City is required.</div> }
+        <input class="form-control mt-2" formControlName="customCity" [placeholder]="'Enter city' | t" [class.is-invalid]="form.controls.customCity.invalid && form.controls.customCity.touched" />
+        @if (form.controls.customCity.invalid && form.controls.customCity.touched) { <div class="invalid-feedback d-block">{{ 'City is required.' | t }}</div> }
       }
-      @if (cities().length === 0 && !isOtherCountry() && !locationsLoading()) { <div class="form-text">Choose a country first.</div> }
+      @if (cities().length === 0 && !isOtherCountry() && !locationsLoading()) { <div class="form-text">{{ 'Choose a country first.' | t }}</div> }
     </div>
     <div class="col-md-4">
-      <label class="form-label">Employment status *</label>
+      <label class="form-label">{{ 'Employment status *' | t }}</label>
       <select class="form-select" formControlName="employmentStatus">
-        <option value="EMPLOYED">Employed</option><option value="SELF_EMPLOYED">Self employed</option>
-        <option value="UNEMPLOYED">Unemployed</option><option value="RETIRED">Retired</option><option value="STUDENT">Student</option>
+        <option value="EMPLOYED">{{ 'Employed' | t }}</option><option value="SELF_EMPLOYED">{{ 'Self employed' | t }}</option>
+        <option value="UNEMPLOYED">{{ 'Unemployed' | t }}</option><option value="RETIRED">{{ 'Retired' | t }}</option><option value="STUDENT">{{ 'Student' | t }}</option>
       </select>
     </div>
     @if (showEmployerName()) {
-      <div class="col-md-4"><label class="form-label">{{ employerNameLabel() }}</label><input class="form-control" formControlName="employerName" /></div>
+      <div class="col-md-4"><label class="form-label">{{ employerNameLabel() | t }}</label><input class="form-control" formControlName="employerName" /></div>
     }
     <div class="col-md-4">
-      <label class="form-label">Monthly income *</label>
+      <label class="form-label">{{ 'Monthly income *' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="monthlyIncome" />
         <span class="input-group-text">{{ currency() }}</span>
       </div>
     </div>
     <div class="col-md-4">
-      <label class="form-label">Monthly debts *</label>
+      <label class="form-label">{{ 'Monthly debts *' | t }}</label>
       <div class="input-group">
         <input class="form-control" formControlName="monthlyDebts" />
         <span class="input-group-text">{{ currency() }}</span>
       </div>
     </div>
-    <div class="col-md-4"><label class="form-label">Credit score</label><input type="number" class="form-control" formControlName="creditScore" /></div>
-    <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" rows="3" formControlName="notes"></textarea></div>
-    <div class="col-12"><button class="btn btn-primary" type="submit" [disabled]="loading() || locationsLoading() || underAge()">{{ loading() ? 'Saving…' : 'Save customer' }}</button></div>
+    <div class="col-md-4"><label class="form-label">{{ 'Credit score' | t }}</label><input type="number" class="form-control" formControlName="creditScore" /></div>
+    <div class="col-12"><label class="form-label">{{ 'Notes' | t }}</label><textarea class="form-control" rows="3" formControlName="notes"></textarea></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit" [disabled]="loading() || locationsLoading() || underAge()">{{ (loading() ? 'Saving…' : 'Save customer') | t }}</button></div>
   </form>
 </div></div>

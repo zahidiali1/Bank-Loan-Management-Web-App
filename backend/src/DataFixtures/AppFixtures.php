@@ -21,18 +21,19 @@ class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $users = [
-            ['admin@bank.local', 'Admin', 'User', AppUser::ROLE_ADMIN],
-            ['manager@bank.local', 'Morgan', 'Manager', AppUser::ROLE_LENDING_MANAGER],
-            ['analyst@bank.local', 'Casey', 'Analyst', AppUser::ROLE_CREDIT_ANALYST],
-            ['officer@bank.local', 'Olivia', 'Officer', AppUser::ROLE_LOAN_OFFICER],
+            ['admin@bank.local', 'Admin', 'User', AppUser::ROLE_ADMIN, '+212600000010'],
+            ['manager@bank.local', 'Morgan', 'Manager', AppUser::ROLE_LENDING_MANAGER, '+212600000011'],
+            ['analyst@bank.local', 'Casey', 'Analyst', AppUser::ROLE_CREDIT_ANALYST, '+212600000012'],
+            ['officer@bank.local', 'Olivia', 'Officer', AppUser::ROLE_LOAN_OFFICER, '+212600000013'],
         ];
 
-        foreach ($users as [$email, $firstName, $lastName, $role]) {
+        foreach ($users as [$email, $firstName, $lastName, $role, $phone]) {
             $user = new AppUser();
             $user->setEmail($email);
             $user->setFirstName($firstName);
             $user->setLastName($lastName);
             $user->setRole($role);
+            $user->setPhone($phone);
             $user->setIsActive(true);
             $user->setPasswordHash($this->passwordHasher->hashPassword($user, 'Password123!'));
             $manager->persist($user);
@@ -64,6 +65,7 @@ class AppFixtures extends Fixture
         $offer->setName('Personal Flex');
         $offer->setSlug('personal-flex');
         $offer->setType(LoanOffer::TYPE_PERSONAL);
+        $offer->setCurrency('MAD');
         $offer->setDescription('Flexible personal loan for salaried customers.');
         $offer->setAnnualInterestRate('7.50');
         $offer->setMinAmount('5000.00');

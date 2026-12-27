@@ -1,7 +1,7 @@
 <section class="page-header">
   <div>
-    <h2 class="page-title">Loans</h2>
-    <p class="page-subtitle">Disbursed loans, outstanding balances and repayment standing.</p>
+    <h2 class="page-title">{{ 'Loans' | t }}</h2>
+    <p class="page-subtitle">{{ 'Disbursed loans, outstanding balances and repayment standing.' | t }}</p>
   </div>
 </section>
 
@@ -9,36 +9,36 @@
   <div class="card-body">
     <div class="row g-2 mb-3">
       <div class="col-md-5">
-        <input class="form-control" placeholder="Search loan reference, application, customer or national ID..."
+        <input class="form-control" [placeholder]="'Search loan reference, application, customer or national ID...' | t"
                [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="load()" />
       </div>
       <div class="col-md-3">
         <select class="form-select" [ngModel]="status()" (ngModelChange)="onStatusChange($event)">
-          <option value="">All statuses</option>
-          @for (s of statuses; track s) { <option [value]="s">{{ statusLabels[s] }}</option> }
+          <option value="">{{ 'All statuses' | t }}</option>
+          @for (s of statuses; track s) { <option [value]="s">{{ statusLabels[s] | t }}</option> }
         </select>
       </div>
-      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">Search</button></div>
-      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="clearFilters()">Clear</button></div>
-      <div class="col-auto ms-auto text-secondary small align-self-center">{{ total() }} result(s)</div>
+      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="load()">{{ 'Search' | t }}</button></div>
+      <div class="col-auto"><button class="btn btn-outline-secondary" (click)="clearFilters()">{{ 'Clear' | t }}</button></div>
+      <div class="col-auto ms-auto text-secondary small align-self-center">{{ total() }} {{ 'result(s)' | t }}</div>
     </div>
 
-    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
-    @if (loading()) { <p class="text-secondary">Loading...</p> }
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() | t }}</div> }
+    @if (loading()) { <p class="text-secondary">{{ 'Loading...' | t }}</p> }
 
     <div class="table-responsive">
       <table class="table align-middle">
         <thead>
           <tr>
-            <th>Reference</th>
-            <th>Customer</th>
-            <th>Loan offer</th>
-            <th>Principal</th>
-            <th>Outstanding</th>
-            <th>Monthly payment</th>
-            <th>Next due</th>
-            <th>Status</th>
-            <th>Disbursed</th>
+            <th>{{ 'Reference' | t }}</th>
+            <th>{{ 'Customer' | t }}</th>
+            <th>{{ 'Loan offer' | t }}</th>
+            <th>{{ 'Principal' | t }}</th>
+            <th>{{ 'Outstanding' | t }}</th>
+            <th>{{ 'Monthly payment' | t }}</th>
+            <th>{{ 'Next due' | t }}</th>
+            <th>{{ 'Status' | t }}</th>
+            <th>{{ 'Disbursed' | t }}</th>
             <th></th>
           </tr>
         </thead>
@@ -47,36 +47,36 @@
             <tr>
               <td><a class="fw-semibold" [routerLink]="['/loans/loans', item.id]">{{ item.reference }}</a></td>
               <td>
-                <div>{{ item.customer?.fullName || '—' }}</div>
+                <div>{{ (item.customer?.fullName || '—') | t }}</div>
                 @if (item.customer?.nationalId) {
                   <div class="small text-secondary">{{ item.customer?.nationalId }}</div>
                 }
               </td>
-              <td>{{ item.loanOffer?.name || '—' }}</td>
+              <td>{{ (item.loanOffer?.name || '—') | t }}</td>
               <td>
-                <div>{{ item.principalAmount }} {{ item.currency }}</div>
-                <div class="small text-secondary">{{ item.termMonths }} months · {{ item.annualInterestRate }}%</div>
+                <div>{{ item.principalAmount | money: item.currency }}</div>
+                <div class="small text-secondary">{{ item.termMonths }} {{ 'months' | t }} · {{ item.annualInterestRate }}%</div>
               </td>
               <td>
-                <div>{{ item.outstandingPrincipal }} {{ item.currency }}</div>
+                <div>{{ item.outstandingPrincipal | money: item.currency }}</div>
                 @if (item.outstandingInterest !== '0.00' || item.outstandingFees !== '0.00') {
                   <div class="small text-secondary">
-                    + {{ item.outstandingInterest }} interest
-                    @if (item.outstandingFees !== '0.00') { · {{ item.outstandingFees }} fees }
+                    + {{ item.outstandingInterest | money: item.currency }} {{ 'interest' | t }}
+                    @if (item.outstandingFees !== '0.00') { · {{ item.outstandingFees | money: item.currency }} {{ 'fees' | t }} }
                   </div>
                 }
               </td>
-              <td>{{ item.monthlyPayment }} {{ item.currency }}</td>
-              <td>{{ item.nextDueDate || '—' }}</td>
-              <td><span class="badge" [ngClass]="statusBadge[item.status]">{{ statusLabels[item.status] }}</span></td>
+              <td>{{ item.monthlyPayment | money: item.currency }}</td>
+              <td>{{ (item.nextDueDate || '—') | t }}</td>
+              <td><span class="badge" [ngClass]="statusBadge[item.status]">{{ statusLabels[item.status] | t }}</span></td>
               <td class="small text-secondary">{{ item.disbursedAt | date: 'mediumDate' }}</td>
               <td class="text-end">
-                <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/loans', item.id]">View</a>
+                <a class="btn btn-sm btn-outline-primary" [routerLink]="['/loans/loans', item.id]">{{ 'View' | t }}</a>
               </td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="10" class="text-secondary py-4 text-center">No loans found.</td></tr>
+              <tr><td colspan="10" class="text-secondary py-4 text-center">{{ 'No loans found.' | t }}</td></tr>
             }
           }
         </tbody>

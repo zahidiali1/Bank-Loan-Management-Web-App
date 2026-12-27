@@ -34,6 +34,20 @@ class AppUser implements UserInterface, PasswordAuthenticatedUserInterface, TwoF
         self::ROLE_ADMIN,
     ];
 
+    public const NOTIFICATION_CHANNEL_IN_APP = 'IN_APP';
+    public const NOTIFICATION_CHANNEL_EMAIL = 'EMAIL';
+    public const NOTIFICATION_CHANNEL_BOTH = 'BOTH';
+
+    public const NOTIFICATION_CHANNELS = [
+        self::NOTIFICATION_CHANNEL_IN_APP,
+        self::NOTIFICATION_CHANNEL_EMAIL,
+        self::NOTIFICATION_CHANNEL_BOTH,
+    ];
+
+    public const DEFAULT_LANGUAGE = 'en';
+    public const DEFAULT_DISPLAY_CURRENCY = 'MAD';
+    public const DEFAULT_NOTIFICATION_CHANNEL = self::NOTIFICATION_CHANNEL_IN_APP;
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     private Uuid $id;
@@ -52,6 +66,21 @@ class AppUser implements UserInterface, PasswordAuthenticatedUserInterface, TwoF
 
     #[ORM\Column(length: 40)]
     private string $role = self::ROLE_LOAN_OFFICER;
+
+    #[ORM\Column(length: 40, nullable: true)]
+    private ?string $phone = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $profilePicture = null;
+
+    #[ORM\Column(length: 15, options: ['default' => self::DEFAULT_LANGUAGE])]
+    private string $language = self::DEFAULT_LANGUAGE;
+
+    #[ORM\Column(length: 3, options: ['default' => self::DEFAULT_DISPLAY_CURRENCY])]
+    private string $displayCurrency = self::DEFAULT_DISPLAY_CURRENCY;
+
+    #[ORM\Column(length: 10, options: ['default' => self::DEFAULT_NOTIFICATION_CHANNEL])]
+    private string $notificationChannel = self::DEFAULT_NOTIFICATION_CHANNEL;
 
     #[ORM\Column(options: ['default' => true])]
     private bool $isActive = true;
@@ -125,6 +154,70 @@ class AppUser implements UserInterface, PasswordAuthenticatedUserInterface, TwoF
     public function setRole(string $role): self
     {
         $this->role = $role;
+
+        return $this;
+    }
+
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(?string $phone): self
+    {
+        $value = $phone !== null ? trim($phone) : null;
+        $this->phone = $value === '' ? null : $value;
+
+        return $this;
+    }
+
+    public function getProfilePicture(): ?string
+    {
+        return $this->profilePicture;
+    }
+
+    public function setProfilePicture(?string $profilePicture): self
+    {
+        $this->profilePicture = $profilePicture;
+
+        return $this;
+    }
+
+    public function getLanguage(): string
+    {
+        return $this->language;
+    }
+
+    public function setLanguage(string $language): self
+    {
+        $this->language = $language;
+
+        return $this;
+    }
+
+    public function getDisplayCurrency(): string
+    {
+        return $this->displayCurrency;
+    }
+
+    public function setDisplayCurrency(string $displayCurrency): self
+    {
+        $this->displayCurrency = strtoupper(trim($displayCurrency));
+
+        return $this;
+    }
+
+    public function getNotificationChannel(): string
+    {
+        return $this->notificationChannel;
+    }
+
+    public function setNotificationChannel(string $notificationChannel): self
+    {
+        $normalized = strtoupper(trim($notificationChannel));
+        if (in_array($normalized, self::NOTIFICATION_CHANNELS, true)) {
+            $this->notificationChannel = $normalized;
+        }
 
         return $this;
     }

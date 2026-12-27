@@ -1,4 +1,5 @@
 import { DatePipe, NgClass } from '@angular/common';
+import { EMPLOYMENT_STATUS_LABELS } from '../../../../core/models/customer.model';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,6 +33,8 @@ import {
 } from '../../../../core/models/loan-application.model';
 
 type CollateralCurrencyMode = 'NATIONALITY' | 'MANUAL';
+import { MoneyPipe } from '../../../../core/pipes/money.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 const COLLATERAL_TYPE_LABELS: Record<CollateralType, string> = {
   PROPERTY: 'Property',
@@ -58,7 +61,7 @@ interface CollateralFormState {
 
 @Component({
   selector: 'app-loan-application-detail-page',
-  imports: [DatePipe, FormsModule, NgClass, RouterLink],
+  imports: [DatePipe, FormsModule, MoneyPipe, NgClass, RouterLink, TranslatePipe],
   templateUrl: './loan-application-detail.page.html',
   styleUrl: './loan-application-detail.page.scss',
 })
@@ -105,6 +108,7 @@ export class LoanApplicationDetailPage {
   readonly editingCollateralId = signal<string | null>(null);
 
   readonly statusLabels = LOAN_APPLICATION_STATUS_LABELS;
+  readonly employmentLabels: Record<string, string> = EMPLOYMENT_STATUS_LABELS;
   readonly statusBadge = LOAN_APPLICATION_STATUS_BADGE;
   readonly loanStatusLabels = LOAN_STATUS_LABELS;
   readonly loanStatusBadge = LOAN_STATUS_BADGE;

@@ -10,6 +10,7 @@ import {
 import { loadLocations } from '../../../../core/data/locations';
 import { CountryGroup, LocationDataset, OTHER_VALUE } from '../../../../core/models/location.model';
 import { Customer } from '../../../../core/models/customer.model';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 const minimumAge = 21;
 
@@ -33,7 +34,7 @@ const ageValidator: ValidatorFn = (control: AbstractControl): ValidationErrors |
 
 @Component({
   selector: 'app-customer-form-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './customer-form.page.html',
 })
 export class CustomerFormPage {
