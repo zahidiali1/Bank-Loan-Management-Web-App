@@ -3,7 +3,7 @@
     <p class="eyebrow">Overview</p>
     <h2 class="page-title">Dashboard</h2>
     <p class="page-subtitle">
-      Portfolio snapshot for the bank workspace. Live KPIs, charts, and activity are connected in Phase 8.
+      Portfolio snapshot for the bank workspace. Charts are wired with sample data; live KPIs and activity follow in Phase 8.
     </p>
   </div>
   <div class="page-header-actions">
@@ -36,18 +36,64 @@
         <div class="section-heading">
           <div>
             <h3 class="section-title">Portfolio trends</h3>
-            <p class="section-subtitle">Disbursements, loan mix, and repayment health charts land here in Phase 8.</p>
+            <p class="section-subtitle">Disbursements, loan mix, and repayment health at a glance.</p>
+          </div>
+          <span class="badge text-bg-light border sample-badge">Sample data</span>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-block-head">
+            <h4 class="chart-title">Monthly disbursements</h4>
+            <span class="chart-caption">MAD · current year</span>
+          </div>
+          <div class="chart-frame">
+            <canvas
+              baseChart
+              type="bar"
+              [data]="disbursementsChartData"
+              [options]="disbursementsChartOptions"
+              role="img"
+              aria-label="Monthly disbursements bar chart"
+            ></canvas>
           </div>
         </div>
 
-        <div class="chart-placeholder">
-          <div class="chart-placeholder-inner">
-            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-            <p class="chart-placeholder-title">Charts ready for wiring</p>
-            <p class="chart-placeholder-text">
-              The frontend is configured with Angular Material, Bootstrap, Chart.js, and ng2-charts.
-              This area will show monthly disbursements, loan mix, and repayment vs overdue.
-            </p>
+        <div class="row g-4">
+          <div class="col-12 col-lg-6">
+            <div class="chart-block mb-0">
+              <div class="chart-block-head">
+                <h4 class="chart-title">Loan mix</h4>
+                <span class="chart-caption">Active loans by product</span>
+              </div>
+              <div class="chart-frame chart-frame-sm">
+                <canvas
+                  baseChart
+                  type="doughnut"
+                  [data]="loanMixChartData"
+                  [options]="loanMixChartOptions"
+                  role="img"
+                  aria-label="Loan mix doughnut chart"
+                ></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="chart-block mb-0">
+              <div class="chart-block-head">
+                <h4 class="chart-title">Repayment vs overdue</h4>
+                <span class="chart-caption">MAD · current year</span>
+              </div>
+              <div class="chart-frame chart-frame-sm">
+                <canvas
+                  baseChart
+                  type="line"
+                  [data]="repaymentChartData"
+                  [options]="repaymentChartOptions"
+                  role="img"
+                  aria-label="Repayment vs overdue line chart"
+                ></canvas>
+              </div>
+            </div>
           </div>
         </div>
       </div>
