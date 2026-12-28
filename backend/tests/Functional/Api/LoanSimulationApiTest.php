@@ -51,6 +51,7 @@ final class LoanSimulationApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $data = $this->decode();
         self::assertTrue($data['eligibility']['eligible']);
+        self::assertSame('MAD', $data['offer']['currency']);
         self::assertArrayHasKey('monthlyPayment', $data['calculation']);
         self::assertCount(24, $data['schedule']);
         self::assertSame('0.00', $data['schedule'][23]['remainingBalance']);
@@ -63,6 +64,7 @@ final class LoanSimulationApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $data = $this->decode();
         self::assertCount(2, $data['items']);
+        self::assertSame('MAD', $data['items'][0]['offer']['currency']);
         self::assertTrue($data['items'][0]['eligible']);
         self::assertArrayHasKey('reasons', $data['items'][0]);
     }

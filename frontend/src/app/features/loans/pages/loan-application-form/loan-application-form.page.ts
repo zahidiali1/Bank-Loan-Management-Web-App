@@ -15,7 +15,7 @@ import {
 } from '../../../../core/data/currencies';
 import { Customer } from '../../../../core/models/customer.model';
 import { CustomerSummary, OfferSummary } from '../../../../core/models/loan-application.model';
-import { LoanOffer } from '../../../../core/models/loan-offer.model';
+import { LOAN_OFFER_TYPE_LABELS, LoanOffer } from '../../../../core/models/loan-offer.model';
 import { DisplayCurrencyService } from '../../../../core/services/display-currency.service';
 
 type ApplicationCurrencyMode = 'NATIONALITY' | 'MANUAL';
@@ -56,6 +56,7 @@ export class LoanApplicationFormPage {
   readonly nationalityCurrencyHint = computed(() => this.i18n.t(this.hintKey(), this.hintParams()));
   readonly currencyOptions: readonly CurrencyOption[] = CURRENCIES;
   readonly defaultCurrency = DEFAULT_CURRENCY;
+  readonly typeLabels: Record<string, string> = LOAN_OFFER_TYPE_LABELS;
   readonly isKnownCurrency = isKnownCurrency;
 
   readonly form = this.fb.nonNullable.group({

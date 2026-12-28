@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LoanOffersService } from '../../../../core/api/loan-offers.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { MoneyPipe } from '../../../../core/pipes/money.pipe';
-import { LoanOffer } from '../../../../core/models/loan-offer.model';
+import { LOAN_OFFER_TYPE_LABELS, LoanOffer } from '../../../../core/models/loan-offer.model';
 import { UserRole } from '../../../../core/models/role';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
@@ -17,6 +17,7 @@ export class LoanOfferListPage {
   private readonly api = inject(LoanOffersService);
   private readonly auth = inject(AuthService);
   readonly items = signal<LoanOffer[]>([]);
+  readonly typeLabels = LOAN_OFFER_TYPE_LABELS;
   readonly q = signal('');
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);

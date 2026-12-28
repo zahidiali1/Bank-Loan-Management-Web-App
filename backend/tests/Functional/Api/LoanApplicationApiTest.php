@@ -64,6 +64,7 @@ final class LoanApplicationApiTest extends WebTestCase
         self::assertSame('officer@bank.local', $created['submittedBy']['email']);
         self::assertSame('Sara', $created['customer']['firstName']);
         self::assertSame('Personal Flex', $created['loanOffer']['name']);
+        self::assertSame('MAD', $created['loanOffer']['currency']);
         self::assertNotNull($created['calculation']['monthlyPayment']);
         self::assertTrue($created['eligibility']['eligible']);
         self::assertTrue($created['permissions']['canEdit']);

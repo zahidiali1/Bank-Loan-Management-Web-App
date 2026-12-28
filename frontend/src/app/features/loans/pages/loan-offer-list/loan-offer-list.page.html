@@ -14,7 +14,7 @@
       @for (o of items(); track o.id) {
         <tr>
           <td><div class="fw-semibold">{{o.name}}</div><div class="small text-secondary">{{o.slug}}</div></td>
-          <td>{{ o.type | t }}</td><td><span class="badge text-bg-light border">{{ o.currency }}</span></td><td>{{o.annualInterestRate}}%</td>
+          <td>{{ typeLabels[o.type] | t }}</td><td><span class="badge text-bg-light border">{{ o.currency }}</span></td><td>{{o.annualInterestRate}}%</td>
           <td><span [title]="o.minAmount + ' – ' + o.maxAmount + ' ' + o.currency">{{ o.minAmount | money: o.currency }} – {{ o.maxAmount | money: o.currency }}</span></td><td>{{ o.minTermMonths }}–{{ o.maxTermMonths }} {{ 'months' | t }}</td>
           <td><span class="badge" [class.text-bg-success]="o.isActive" [class.text-bg-secondary]="!o.isActive">{{ (o.isActive ? 'ACTIVE' : 'INACTIVE') | t }}</span></td>
           <td class="text-end">

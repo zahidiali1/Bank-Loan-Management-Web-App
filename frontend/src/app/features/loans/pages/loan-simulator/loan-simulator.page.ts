@@ -8,7 +8,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { MoneyPipe } from '../../../../core/pipes/money.pipe';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { Customer } from '../../../../core/models/customer.model';
-import { LoanOffer } from '../../../../core/models/loan-offer.model';
+import { LOAN_OFFER_TYPE_LABELS, LoanOffer } from '../../../../core/models/loan-offer.model';
 import { DisplayCurrencyService } from '../../../../core/services/display-currency.service';
 import {
   ComparisonResult,
@@ -43,6 +43,7 @@ export class LoanSimulatorPage {
   readonly comparing = signal(false);
   readonly currency = signal(this.displayCurrency.displayCurrency());
   readonly currencyOptions: readonly CurrencyOption[] = CURRENCIES;
+  readonly typeLabels: Record<string, string> = LOAN_OFFER_TYPE_LABELS;
   readonly isKnownCurrency = isKnownCurrency;
 
   readonly form = this.fb.nonNullable.group({

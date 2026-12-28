@@ -1,5 +1,12 @@
 export type LoanOfferType = 'PERSONAL' | 'HOME' | 'AUTO' | 'BUSINESS';
 
+export const LOAN_OFFER_TYPE_LABELS: Record<LoanOfferType, string> = {
+  PERSONAL: 'Personal',
+  HOME: 'Home',
+  AUTO: 'Auto',
+  BUSINESS: 'Business',
+};
+
 export interface LoanOffer {
   id: string;
   name: string;

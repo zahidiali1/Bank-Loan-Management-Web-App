@@ -32,7 +32,7 @@
       <label class="form-label">{{ 'Loan offer *' | t }}</label>
       <select class="form-select" formControlName="offerId">
         <option value="">{{ 'Choose an offer…' | t }}</option>
-        @for (o of offers(); track o.id) { <option [value]="o.id">{{ o.name }} ({{ o.type | t }}, {{ o.currency }})</option> }
+        @for (o of offers(); track o.id) { <option [value]="o.id">{{ o.name }} ({{ typeLabels[o.type] | t }}, {{ o.currency }})</option> }
       </select>
     </div>
     <div class="col-md-3">
@@ -128,7 +128,7 @@
             @for (item of c.items; track item.offer.id) {
               <tr>
                 <td>{{ item.offer.name }}</td>
-                <td>{{ item.offer.type | t }} <span class="badge text-bg-light border ms-1">{{ item.offer.currency }}</span></td>
+                <td>{{ typeLabels[item.offer.type] | t }} <span class="badge text-bg-light border ms-1">{{ item.offer.currency }}</span></td>
                 <td>{{ item.offer.annualInterestRate }}%</td>
                 <td>{{ item.calculation?.monthlyPayment ? (item.calculation?.monthlyPayment | money: currency()) : '—' }}</td>
                 <td>{{ item.calculation?.totalCost ? (item.calculation?.totalCost | money: currency()) : '—' }}</td>

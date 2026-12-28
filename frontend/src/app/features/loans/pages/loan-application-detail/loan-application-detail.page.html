@@ -194,7 +194,7 @@
               <div class="small text-secondary">{{ 'Loan offer' | t }}</div>
               <div>
                 {{ (a.loanOffer?.name || '—') | t }}
-                <span class="text-secondary">· {{ a.loanOffer?.type }} · {{ a.loanOffer?.annualInterestRate }}%</span>
+                <span class="text-secondary">· {{ typeLabels[a.loanOffer?.type || ''] | t }} · {{ a.loanOffer?.annualInterestRate }}%</span>
               </div>
               @if (a.loanOffer; as offer) {
                 <div class="small text-secondary">

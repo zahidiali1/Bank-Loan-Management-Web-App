@@ -1,5 +1,6 @@
 import { DatePipe, NgClass } from '@angular/common';
 import { EMPLOYMENT_STATUS_LABELS } from '../../../../core/models/customer.model';
+import { LOAN_OFFER_TYPE_LABELS } from '../../../../core/models/loan-offer.model';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -109,6 +110,7 @@ export class LoanApplicationDetailPage {
 
   readonly statusLabels = LOAN_APPLICATION_STATUS_LABELS;
   readonly employmentLabels: Record<string, string> = EMPLOYMENT_STATUS_LABELS;
+  readonly typeLabels: Record<string, string> = LOAN_OFFER_TYPE_LABELS;
   readonly statusBadge = LOAN_APPLICATION_STATUS_BADGE;
   readonly loanStatusLabels = LOAN_STATUS_LABELS;
   readonly loanStatusBadge = LOAN_STATUS_BADGE;
