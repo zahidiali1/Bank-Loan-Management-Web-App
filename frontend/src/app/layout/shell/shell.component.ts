@@ -1,11 +1,18 @@
-import { NgClass } from '@angular/common';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { DatePipe, NgClass } from '@angular/common';
+import { Component, OnDestroy, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import {
+  AppNotification,
+  notificationIcon,
+  notificationRoute,
+  notificationTone,
+} from '../../core/models/notification.model';
 import { ROLE_LABELS, UserRole } from '../../core/models/role';
 import { DisplayCurrencyService } from '../../core/services/display-currency.service';
+import { NotificationCenterService } from '../../core/services/notification-center.service';
 
 interface NavItem {
   label: string;
@@ -17,18 +24,22 @@ interface NavItem {
 
 @Component({
   selector: 'app-shell',
-  imports: [NgClass, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [DatePipe, NgClass, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
-export class ShellComponent {
+export class ShellComponent implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
   private readonly currency = inject(DisplayCurrencyService);
+  readonly notificationCenter = inject(NotificationCenterService);
 
   readonly appName = 'Bank & Loan Management';
   readonly sidebarOpen = signal(true);
+  readonly notificationsOpen = signal(false);
+  readonly notificationIcon = notificationIcon;
+  readonly notificationTone = notificationTone;
   readonly currentYear = new Date().getFullYear();
   readonly currentUser = this.auth.currentUser;
   readonly currentRole = this.auth.currentRole;
@@ -78,10 +89,39 @@ export class ShellComponent {
         this.currency.loadRates();
       });
     });
+    this.notificationCenter.start();
+  }
+
+  ngOnDestroy(): void {
+    this.notificationCenter.stop();
   }
 
   toggleSidebar(): void {
     this.sidebarOpen.update((value) => !value);
+  }
+
+  toggleNotifications(): void {
+    const next = !this.notificationsOpen();
+    this.notificationsOpen.set(next);
+    if (next) {
+      this.notificationCenter.refresh();
+    }
+  }
+
+  closeNotifications(): void {
+    this.notificationsOpen.set(false);
+  }
+
+  openNotification(notification: AppNotification): void {
+    this.closeNotifications();
+    if (!notification.isRead) {
+      this.notificationCenter.markRead(notification.id).subscribe({ error: () => undefined });
+    }
+    void this.router.navigate(notificationRoute(notification));
+  }
+
+  markAllNotificationsRead(): void {
+    this.notificationCenter.markAllRead().subscribe({ error: () => undefined });
   }
 
   logout(): void {

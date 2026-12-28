@@ -12,6 +12,7 @@ use App\Entity\LoanApplication;
 use App\Entity\LoanOffer;
 use App\Repository\LoanRepository;
 use App\Service\Loan\Exception\WorkflowException;
+use App\Service\Notification\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -24,6 +25,7 @@ final class LoanDisbursementService
         private readonly LoanRepository $loans,
         private readonly LoanCalculator $calculator,
         private readonly AmortizationService $amortization,
+        private readonly NotificationService $notifications,
     ) {
     }
 
@@ -106,6 +108,7 @@ final class LoanDisbursementService
             $loan->refreshStanding();
 
             $application->setStatus(LoanApplication::STATUS_DISBURSED);
+            $this->notifications->loanDisbursed($loan, $actor);
             $this->em->persist($loan);
             $this->em->flush();
 

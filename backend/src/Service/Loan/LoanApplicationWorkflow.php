@@ -12,6 +12,7 @@ use App\Entity\LoanApplication;
 use App\Entity\LoanOffer;
 use App\Repository\LoanApplicationRepository;
 use App\Service\Loan\Exception\WorkflowException;
+use App\Service\Notification\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -25,6 +26,7 @@ final class LoanApplicationWorkflow
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly LoanApplicationRepository $applications,
+        private readonly NotificationService $notifications,
     ) {
     }
 
@@ -110,6 +112,7 @@ final class LoanApplicationWorkflow
         $application->refreshSnapshots();
         $application->setStatus(LoanApplication::STATUS_SUBMITTED);
         $application->setSubmittedAt(new \DateTimeImmutable());
+        $this->notifications->applicationSubmitted($application);
 
         $this->em->flush();
     }
@@ -126,6 +129,7 @@ final class LoanApplicationWorkflow
         $application->setStatus(LoanApplication::STATUS_UNDER_REVIEW);
         $application->setReviewedBy($actor);
         $application->setReviewedAt($now);
+        $this->notifications->applicationUnderReview($application, $actor);
 
         $this->em->flush();
     }
@@ -189,6 +193,7 @@ final class LoanApplicationWorkflow
             $comment !== '' ? $comment : 'Application approved.',
             ApplicationComment::TYPE_DECISION,
         );
+        $this->notifications->applicationApproved($application, $actor);
 
         $this->em->flush();
     }
@@ -212,6 +217,7 @@ final class LoanApplicationWorkflow
         $application->setDecisionComment($reason);
 
         $this->recordComment($application, $actor, $reason, ApplicationComment::TYPE_DECISION);
+        $this->notifications->applicationRejected($application, $actor);
 
         $this->em->flush();
     }

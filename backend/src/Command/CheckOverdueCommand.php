@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Service\Loan\OverdueService;
+use App\Service\Notification\ReminderService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -20,6 +21,7 @@ final class CheckOverdueCommand extends Command
 {
     public function __construct(
         private readonly OverdueService $overdue,
+        private readonly ReminderService $reminders,
     ) {
         parent::__construct();
     }
@@ -45,10 +47,12 @@ final class CheckOverdueCommand extends Command
         }
 
         $result = $this->overdue->refresh($asOf);
+        $notified = $this->reminders->notifyOverdue($asOf);
         $io->success(sprintf(
-            'Overdue check complete: %d loan(s), %d installment(s) overdue.',
+            'Overdue check complete: %d loan(s), %d installment(s) overdue; %d notification(s) created.',
             $result['loans'],
             $result['installments'],
+            $notified['notifications'],
         ));
 
         return Command::SUCCESS;

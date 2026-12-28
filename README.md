@@ -158,3 +158,6 @@ Customer form location lists use [`country-json`](https://www.npmjs.com/package/
 - SMS notifications
 - Multi-branch support
 - Document upload and KYC verification
+
+### NOTE 
+If there's any issue, problem or have a recommended improvements, please contact me.

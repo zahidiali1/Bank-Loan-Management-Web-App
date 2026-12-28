@@ -162,6 +162,16 @@ export const routes: Routes = [
         title: 'Settings',
       },
       {
+        path: 'notifications',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-center/notification-center.page').then(
+            (m) => m.NotificationCenterPage,
+          ),
+        title: 'Notifications',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: [UserRole.Admin] },

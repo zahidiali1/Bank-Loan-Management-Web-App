@@ -10,7 +10,8 @@ framework:
             sync: 'sync://'
 
         routing:
-            # Message classes are routed here as they are introduced from Phase 7.
+            # Notification emails are delivered asynchronously by the worker.
+            App\Message\SendNotificationEmailMessage: async
 
 when@test:
     framework:

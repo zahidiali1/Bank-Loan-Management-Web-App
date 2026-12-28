@@ -11,6 +11,7 @@ use App\Entity\Repayment;
 use App\Entity\RepaymentAllocation;
 use App\Repository\RepaymentRepository;
 use App\Service\Loan\Exception\WorkflowException;
+use App\Service\Notification\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -22,6 +23,7 @@ final class RepaymentService
         private readonly EntityManagerInterface $em,
         private readonly RepaymentRepository $repayments,
         private readonly RepaymentAllocator $allocator,
+        private readonly NotificationService $notifications,
     ) {
     }
 
@@ -128,6 +130,7 @@ final class RepaymentService
             $loan->addRepayment($repayment);
             $this->em->persist($repayment);
             $loan->refreshStanding();
+            $this->notifications->repaymentRecorded($repayment, $actor);
             $this->em->flush();
 
             return $repayment;

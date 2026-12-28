@@ -1,0 +1,86 @@
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.notification-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid #e2eaf2;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.notification-card.unread {
+  border-color: #b9dcd3;
+  background: #f4faf8;
+}
+
+.notification-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+}
+
+.notification-card-icon.tone-success {
+  background: #e3f4ef;
+  color: #1a5c52;
+}
+
+.notification-card-icon.tone-danger {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.notification-card-icon.tone-warning {
+  background: #fef3e2;
+  color: #b54708;
+}
+
+.notification-card-icon.tone-info {
+  background: #e6f0fb;
+  color: #1d5fa8;
+}
+
+.notification-card-icon.tone-primary {
+  background: #e8eef8;
+  color: #16324f;
+}
+
+.notification-card-icon.tone-neutral {
+  background: #eef2f7;
+  color: #52667a;
+}
+
+.notification-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-card-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.notification-card-time {
+  margin-inline-start: auto;
+  font-size: 0.78rem;
+}
+
+.notification-card-message {
+  margin: 0.3rem 0 0.65rem;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: #52667a;
+  white-space: pre-line;
+}

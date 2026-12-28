@@ -45,6 +45,29 @@ class AppUserRepository extends ServiceEntityRepository implements PasswordUpgra
         return $this->findOneBy(['email' => mb_strtolower(trim($email))]);
     }
 
+    /**
+     * @param list<string> $roles
+     * @return list<AppUser>
+     */
+    public function findActiveByRoles(array $roles, ?AppUser $exclude = null): array
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->where('u.isActive = true')
+            ->andWhere('u.role IN (:roles)')
+            ->setParameter('roles', $roles)
+            ->orderBy('u.email', 'ASC');
+
+        if ($exclude !== null) {
+            $qb->andWhere('u.id != :exclude')
+                ->setParameter('exclude', $exclude->getId(), 'uuid');
+        }
+
+        /** @var list<AppUser> $users */
+        $users = $qb->getQuery()->getResult();
+
+        return $users;
+    }
+
     public function findOneByValidPasswordResetToken(string $plainToken, \DateInterval $ttl): ?AppUser
     {
         $hash = hash('sha256', $plainToken);
