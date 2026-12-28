@@ -32,6 +32,11 @@
   border-radius: 18px;
 }
 
+.kpi-card:hover {
+  border-color: #c9d9e8 !important;
+  box-shadow: 0 0.75rem 1.5rem rgba(22, 50, 79, 0.1) !important;
+}
+
 .kpi-top {
   display: flex;
   align-items: flex-start;
@@ -48,6 +53,11 @@
   height: 44px;
   border-radius: 14px;
   font-size: 1.15rem;
+  transition: opacity var(--app-motion-base) ease;
+}
+
+.kpi-card:hover .kpi-icon {
+  opacity: 0.78;
 }
 
 .kpi-icon.tone-primary {

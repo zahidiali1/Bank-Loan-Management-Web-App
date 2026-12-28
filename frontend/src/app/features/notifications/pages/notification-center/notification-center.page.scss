@@ -12,6 +12,15 @@
   border: 1px solid #e2eaf2;
   border-radius: 12px;
   background: #ffffff;
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.notification-card:hover {
+  border-color: #c9d9e8;
+  box-shadow: 0 10px 24px rgba(22, 50, 79, 0.08);
 }
 
 .notification-card.unread {
@@ -28,6 +37,11 @@
   height: 40px;
   border-radius: 12px;
   font-size: 1.05rem;
+  transition: opacity 180ms ease;
+}
+
+.notification-card:hover .notification-card-icon {
+  opacity: 0.78;
 }
 
 .notification-card-icon.tone-success {

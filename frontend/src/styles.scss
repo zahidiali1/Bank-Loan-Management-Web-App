@@ -10,6 +10,9 @@
   --app-brand: #163a5f;
   --app-accent: #1f7a6b;
   --app-radius: 18px;
+  --app-motion-fast: 140ms;
+  --app-motion-base: 200ms;
+  --app-motion-ease: cubic-bezier(0.22, 0.8, 0.36, 1);
 }
 
 html,
@@ -28,12 +31,80 @@ body {
 
 a {
   color: inherit;
+  transition: color var(--app-motion-fast) ease, opacity var(--app-motion-fast) ease;
 }
 
 .card {
   border-radius: var(--app-radius);
+  transition:
+    box-shadow var(--app-motion-base) ease,
+    border-color var(--app-motion-base) ease;
 }
 
 .btn {
   border-radius: 10px;
+  transition:
+    color var(--app-motion-fast) ease,
+    background-color var(--app-motion-fast) ease,
+    border-color var(--app-motion-fast) ease,
+    box-shadow var(--app-motion-fast) ease,
+    opacity var(--app-motion-fast) ease;
+}
+
+.btn:not(:disabled):active {
+  opacity: 0.86;
+}
+
+.form-control,
+.form-select {
+  transition:
+    border-color var(--app-motion-fast) ease,
+    box-shadow var(--app-motion-fast) ease,
+    background-color var(--app-motion-fast) ease;
+}
+
+.table > :not(caption) > * > * {
+  transition: background-color 140ms ease;
+}
+
+/* Route-level entrance: GPU-only opacity + transform, runs once per page swap. */
+.app-content > :not(router-outlet) {
+  animation: app-page-enter 240ms var(--app-motion-ease) both;
+}
+
+.auth-card {
+  animation: app-card-enter 320ms var(--app-motion-ease) both;
+}
+
+@keyframes app-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes app-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

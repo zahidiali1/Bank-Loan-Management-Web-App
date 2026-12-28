@@ -32,6 +32,11 @@
   border-radius: 18px;
 }
 
+.admin-tool-card:hover {
+  border-color: #c9d9e8 !important;
+  box-shadow: 0 0.75rem 1.5rem rgba(22, 50, 79, 0.1) !important;
+}
+
 .admin-tool-icon {
   display: inline-flex;
   align-items: center;
@@ -42,6 +47,11 @@
   font-size: 1.15rem;
   color: #1d4e89;
   background: #e7eff8;
+  transition: opacity var(--app-motion-base) ease;
+}
+
+.admin-tool-card:hover .admin-tool-icon {
+  opacity: 0.78;
 }
 
 .admin-tool-title {

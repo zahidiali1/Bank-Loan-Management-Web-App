@@ -3,10 +3,15 @@
   border: 1px solid #dbe5f0;
   border-radius: 12px;
   padding: 0.75rem 0.9rem;
-  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
 
   &:hover {
     border-color: #b8ccdf;
+    background-color: #f8fbfe;
+    box-shadow: 0 6px 16px rgba(22, 50, 79, 0.06);
   }
 
   &.selected {
@@ -29,6 +34,12 @@
   font-size: 2rem;
   font-weight: 700;
   flex-shrink: 0;
+  transition: box-shadow var(--app-motion-base) ease, opacity var(--app-motion-base) ease;
+}
+
+.profile-avatar:hover {
+  opacity: 0.92;
+  box-shadow: 0 8px 20px rgba(22, 50, 79, 0.1);
 }
 
 .account-details {

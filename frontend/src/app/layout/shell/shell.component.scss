@@ -8,6 +8,7 @@
   grid-template-columns: 280px minmax(0, 1fr);
   min-height: 100vh;
   background: #f3f6fb;
+  transition: grid-template-columns 260ms var(--app-motion-ease);
 }
 
 .app-shell.sidebar-collapsed {
@@ -22,6 +23,8 @@
   background: linear-gradient(180deg, #0f2742 0%, #163a5f 100%);
   color: #e8eef6;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  transition: padding 260ms var(--app-motion-ease);
 }
 
 .brand {
@@ -42,6 +45,24 @@
   color: #9fd3c7;
   font-size: 1.35rem;
   flex-shrink: 0;
+  transition:
+    background-color var(--app-motion-base) ease,
+    color var(--app-motion-base) ease;
+}
+
+.brand:hover .brand-mark {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.brand-copy {
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 260ms var(--app-motion-ease),
+    opacity 160ms ease;
 }
 
 .brand-name {
@@ -67,11 +88,19 @@
 .nav-section-label {
   margin: 0 0 0.5rem;
   padding: 0 0.75rem;
+  max-height: 1.5rem;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(232, 238, 246, 0.56);
+  transition:
+    max-height 260ms var(--app-motion-ease),
+    margin 260ms var(--app-motion-ease),
+    padding 260ms var(--app-motion-ease),
+    opacity 150ms ease;
 }
 
 .nav-item {
@@ -82,7 +111,12 @@
   border-radius: 12px;
   color: rgba(232, 238, 246, 0.86);
   text-decoration: none;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 200ms ease,
+    gap 260ms var(--app-motion-ease),
+    padding 260ms var(--app-motion-ease);
 }
 
 .nav-item:hover {
@@ -101,15 +135,42 @@
   width: 1.2rem;
   text-align: center;
   flex-shrink: 0;
+  opacity: 0.82;
+  transition:
+    opacity 180ms ease,
+    color 180ms ease;
+}
+
+.nav-item:hover i,
+.nav-item.active i {
+  opacity: 1;
+  color: #9fd3c7;
+}
+
+.nav-label {
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 260ms var(--app-motion-ease),
+    opacity 150ms ease;
 }
 
 .nav-note {
   margin-inline-start: auto;
+  max-width: 90px;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 0.67rem;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   color: rgba(232, 238, 246, 0.72);
+  transition:
+    max-width 260ms var(--app-motion-ease),
+    padding 260ms var(--app-motion-ease),
+    opacity 150ms ease;
 }
 
 .sidebar-footer {
@@ -121,6 +182,11 @@
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    opacity 150ms ease,
+    border-color 150ms ease;
 }
 
 .role-card-label {
@@ -198,10 +264,20 @@
   border-radius: 12px;
   background: #ffffff;
   color: #16324f;
+  transition:
+    background-color var(--app-motion-fast) ease,
+    border-color var(--app-motion-fast) ease,
+    color var(--app-motion-fast) ease,
+    box-shadow var(--app-motion-fast) ease;
 }
 
 .icon-button:hover {
   background: #f6f9fc;
+  box-shadow: 0 4px 10px rgba(22, 50, 79, 0.08);
+}
+
+.icon-button:active {
+  background: #e8eff6;
 }
 
 .notification-wrap {
@@ -229,6 +305,7 @@
   font-size: 0.66rem;
   font-weight: 700;
   line-height: 1;
+  animation: shell-badge-pop 220ms var(--app-motion-ease) both;
 }
 
 .notification-backdrop {
@@ -252,6 +329,8 @@
   background: #ffffff;
   box-shadow: 0 18px 42px rgba(22, 50, 79, 0.16);
   text-align: start;
+  transform-origin: top right;
+  animation: shell-panel-in 170ms var(--app-motion-ease) both;
 }
 
 .notification-panel-header {
@@ -291,6 +370,7 @@
   border-bottom: 1px solid #eef3f8;
   background: #ffffff;
   text-align: start;
+  transition: background-color var(--app-motion-fast) ease;
 }
 
 .notification-entry:hover {
@@ -314,6 +394,11 @@
   height: 34px;
   border-radius: 10px;
   font-size: 0.95rem;
+  transition: opacity var(--app-motion-fast) ease;
+}
+
+.notification-entry:hover .notification-entry-icon {
+  opacity: 0.78;
 }
 
 .notification-entry-icon.tone-success {
@@ -418,6 +503,12 @@
   border: 1px solid #d7e2ee;
   border-radius: 999px;
   background: #ffffff;
+  transition: border-color var(--app-motion-fast) ease, box-shadow var(--app-motion-fast) ease;
+}
+
+.user-chip:hover {
+  border-color: #b8ccdf;
+  box-shadow: 0 4px 12px rgba(22, 50, 79, 0.08);
 }
 
 .user-avatar {
@@ -462,6 +553,7 @@
 :host-context([dir='rtl']) .notification-panel {
   right: auto;
   left: 0;
+  transform-origin: top left;
 }
 
 :host-context([dir='rtl']) .user-chip {
@@ -494,12 +586,35 @@
 .sidebar-collapsed .nav-note,
 .sidebar-collapsed .nav-section-label,
 .sidebar-collapsed .role-card {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sidebar-collapsed .brand-copy,
+.sidebar-collapsed .nav-label,
+.sidebar-collapsed .nav-note {
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sidebar-collapsed .nav-section-label {
+  max-height: 0;
+  margin: 0;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .sidebar-collapsed .brand,
 .sidebar-collapsed .nav-item {
   justify-content: center;
+  gap: 0;
+}
+
+.sidebar-collapsed .nav-item {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .sidebar-collapsed .app-sidebar {
@@ -547,5 +662,30 @@
 
   .app-footer {
     flex-direction: column;
+  }
+}
+
+@keyframes shell-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes shell-badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
