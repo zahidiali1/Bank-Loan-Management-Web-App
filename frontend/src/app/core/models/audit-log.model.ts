@@ -161,7 +161,6 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   language: 'Language',
   displayCurrency: 'Display currency',
   notificationChannel: 'Notification channel',
-  totpSecret: 'TOTP secret',
   isTwoFactorEnabled: 'Two-factor enabled',
   passwordResetTokenHash: 'Password reset token hash',
   passwordResetRequestedAt: 'Password reset requested at',

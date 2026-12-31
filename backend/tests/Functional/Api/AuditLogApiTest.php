@@ -10,11 +10,15 @@ use App\Entity\LoanOffer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class AuditLogApiTest extends WebTestCase
 {
+    use MailerAssertionsTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -165,11 +169,17 @@ final class AuditLogApiTest extends WebTestCase
         $this->json('POST', '/api/customers/'.$customerId.'/archive', [], $managerToken);
         self::assertResponseIsSuccessful();
 
-        // 2FA setup stores a TOTP secret that must never appear in the audit trail.
-        $this->json('POST', '/api/auth/2fa/setup', [], $officerToken);
+        // Enabling email 2FA is audited as an account change; the emailed code and its hash are not.
+        $this->json('POST', '/api/account/2fa/enable/request', ['password' => 'Password123!'], $officerToken, '10.88.0.1');
         self::assertResponseIsSuccessful();
-        $totpSecret = (string) $this->decode()['secret'];
-        self::assertNotSame('', $totpSecret);
+        $twoFactorCode = $this->latestEmailCode('officer@bank.local');
+        $this->json('POST', '/api/account/2fa/enable/confirm', ['code' => $twoFactorCode], $officerToken, '10.88.0.2');
+        self::assertResponseIsSuccessful();
+        $codeHash = (string) $this->em->getConnection()->fetchOne(
+            "SELECT code_hash FROM two_factor_challenge WHERE purpose = 'ENABLE' ORDER BY created_at DESC LIMIT 1",
+        );
+        self::assertNotSame('', $codeHash);
+        self::assertStringNotContainsString($twoFactorCode, $codeHash);
 
         $this->client->request('GET', '/api/audit-logs?limit=100', server: $this->authHeaders($managerToken));
         self::assertResponseIsSuccessful();
@@ -271,10 +281,10 @@ final class AuditLogApiTest extends WebTestCase
 
         // Internal rows must not flood the trail.
         foreach ($items as $item) {
-            self::assertNotContains($item['entityType'], ['Installment', 'Notification', 'RepaymentAllocation', 'AuditLog']);
+            self::assertNotContains($item['entityType'], ['Installment', 'Notification', 'RepaymentAllocation', 'AuditLog', 'TwoFactorChallenge']);
         }
 
-        // Account rows redact password hashes and TOTP secrets.
+        // Account rows redact password hashes and never expose verification-code hashes.
         $userCreates = $this->filterItems($items, 'CREATE', 'AppUser');
         self::assertCount(4, $userCreates);
         foreach ($userCreates as $row) {
@@ -291,15 +301,17 @@ final class AuditLogApiTest extends WebTestCase
                 && $row['entityType'] === 'AppUser'
                 && $row['entityId'] === (string) $officer->getId()
                 && is_array($row['newValues'])
-                && array_key_exists('totpSecret', $row['newValues']),
+                && array_key_exists('isTwoFactorEnabled', $row['newValues']),
         ));
         self::assertCount(1, $twoFactorRows);
-        self::assertSame('[REDACTED]', $twoFactorRows[0]['newValues']['totpSecret']);
+        self::assertFalse($twoFactorRows[0]['oldValues']['isTwoFactorEnabled']);
+        self::assertTrue($twoFactorRows[0]['newValues']['isTwoFactorEnabled']);
         self::assertSame('officer@bank.local', $twoFactorRows[0]['actor']['email']);
-        self::assertStringNotContainsString($totpSecret, $raw);
+        self::assertArrayNotHasKey('codeHash', $twoFactorRows[0]['newValues']);
 
         $storedSnapshots = implode("\n", $this->em->getConnection()->fetchFirstColumn('SELECT new_values FROM audit_log'));
-        self::assertStringNotContainsString($totpSecret, $storedSnapshots);
+        self::assertStringNotContainsString($codeHash, $raw);
+        self::assertStringNotContainsString($codeHash, $storedSnapshots);
         self::assertStringNotContainsString((string) $officer->getPassword(), $storedSnapshots);
 
         // No LOGIN row was duplicated by the lastLoginAt update itself.
@@ -436,6 +448,19 @@ final class AuditLogApiTest extends WebTestCase
         $managerLogins = $this->getJson('/api/audit-logs?action=LOGIN&actorId='.$manager->getId(), $managerToken);
         self::assertSame(1, $managerLogins['pagination']['total']);
         self::assertSame('manager@bank.local', $managerLogins['items'][0]['actor']['email']);
+    }
+
+    private function latestEmailCode(string $recipient): string
+    {
+        $messages = self::getMailerMessages();
+        self::assertNotEmpty($messages, 'Expected a two-factor verification email to be sent.');
+        $email = $messages[array_key_last($messages)];
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame($recipient, $email->getTo()[0]->getAddress());
+        $text = (string) $email->getTextBody();
+        self::assertSame(1, preg_match('/\b(\d{6})\b/', $text, $matches));
+
+        return $matches[1];
     }
 
     /**

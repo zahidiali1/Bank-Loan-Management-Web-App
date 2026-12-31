@@ -48,7 +48,7 @@ final class UserSerializer
             'roles' => $user->getRoles(),
             'jobTitle' => self::ROLE_TITLES[$user->getRole()] ?? $user->getRole(),
             'jobResponsibilities' => self::ROLE_RESPONSIBILITIES[$user->getRole()] ?? '',
-            'twoFactorEnabled' => $user->isTotpAuthenticationEnabled(),
+            'twoFactorEnabled' => $user->isTwoFactorEnabled(),
             'language' => $user->getLanguage(),
             'displayCurrency' => $user->getDisplayCurrency(),
             'notificationChannel' => $user->getNotificationChannel(),

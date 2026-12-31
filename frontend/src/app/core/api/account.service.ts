@@ -2,7 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthUser } from '../auth/auth.models';
+import {
+  AccountTwoFactorConfirmResponse,
+  AccountTwoFactorRequestResponse,
+  AuthUser,
+} from '../auth/auth.models';
 import { AccountResponse, AccountUpdatePayload } from '../models/settings.model';
 
 @Injectable({ providedIn: 'root' })
@@ -26,5 +30,21 @@ export class AccountService {
 
   getSettings(): Observable<{ user: AuthUser }> {
     return this.http.get<{ user: AuthUser }>(`${this.base}/settings`);
+  }
+
+  requestEnableTwoFactor(password: string): Observable<AccountTwoFactorRequestResponse> {
+    return this.http.post<AccountTwoFactorRequestResponse>(`${this.base}/2fa/enable/request`, { password });
+  }
+
+  confirmEnableTwoFactor(code: string): Observable<AccountTwoFactorConfirmResponse> {
+    return this.http.post<AccountTwoFactorConfirmResponse>(`${this.base}/2fa/enable/confirm`, { code });
+  }
+
+  requestDisableTwoFactor(password: string): Observable<AccountTwoFactorRequestResponse> {
+    return this.http.post<AccountTwoFactorRequestResponse>(`${this.base}/2fa/disable/request`, { password });
+  }
+
+  confirmDisableTwoFactor(code: string): Observable<AccountTwoFactorConfirmResponse> {
+    return this.http.post<AccountTwoFactorConfirmResponse>(`${this.base}/2fa/disable/confirm`, { code });
   }
 }

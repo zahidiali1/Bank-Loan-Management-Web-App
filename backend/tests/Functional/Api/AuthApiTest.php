@@ -8,20 +8,28 @@ use App\Entity\AppUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class AuthApiTest extends WebTestCase
 {
+    use MailerAssertionsTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
+    private static int $ipCounter = 100;
 
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
+        Clock::set(new NativeClock());
         $this->client = static::createClient();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-
 
         $config = $this->em->getConfiguration();
         if (method_exists($config, 'setNativeLazyObjects')) {
@@ -41,6 +49,12 @@ final class AuthApiTest extends WebTestCase
         } catch (\Throwable) {
             // ignore if pool not available
         }
+    }
+
+    protected function tearDown(): void
+    {
+        Clock::set(new NativeClock());
+        parent::tearDown();
     }
 
     public function testLoginReturnsJwtForActiveUser(): void
@@ -127,56 +141,217 @@ final class AuthApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testTwoFactorLoginFlow(): void
+    public function testEmailTwoFactorCanBeEnabledLoginVerifiedResentAndDisabled(): void
     {
         $this->createUser('analyst@bank.local', 'Password123!', AppUser::ROLE_CREDIT_ANALYST);
+        $token = $this->loginAndGetToken('analyst@bank.local', 'Password123!', $this->ip());
 
-        // First login (no 2FA yet) to get JWT for setup.
-        $token = $this->loginAndGetToken('analyst@bank.local', 'Password123!', '10.0.0.10');
-
-        $this->client->request('POST', '/api/auth/2fa/setup', server: [
-            'HTTP_AUTHORIZATION' => 'Bearer '.$token,
-            'CONTENT_TYPE' => 'application/json',
-            'REMOTE_ADDR' => '10.0.0.10',
-        ]);
+        $this->jsonRequest('GET', '/api/account/settings', [], $token, $this->ip());
         self::assertResponseIsSuccessful();
+        self::assertFalse($this->decode()['user']['twoFactorEnabled']);
+
+        // Account two-factor endpoints require authentication.
+        $this->jsonRequest('POST', '/api/account/2fa/enable/request', ['password' => 'Password123!'], null, $this->ip());
+        self::assertContains($this->client->getResponse()->getStatusCode(), [401, 403]);
+
+        // Enabling requires the current password.
+        $this->jsonRequest('POST', '/api/account/2fa/enable/request', ['password' => 'wrong'], $token, $this->ip());
+        self::assertResponseStatusCodeSame(422);
+        self::assertArrayHasKey('password', $this->decode()['errors']);
+
+        $this->jsonRequest('POST', '/api/account/2fa/enable/request', ['password' => 'Password123!'], $token, $this->ip());
+        self::assertResponseIsSuccessful();
+        $setupResponse = (string) $this->client->getResponse()->getContent();
         $setup = $this->decode();
-        self::assertNotEmpty($setup['secret']);
+        self::assertSame(60, $setup['resendAfterSeconds']);
+        self::assertGreaterThan(500, $setup['expiresInSeconds']);
+        $enableCode = $this->latestEmailCode('analyst@bank.local');
+        self::assertStringNotContainsString($enableCode, $setupResponse);
 
-        // Enable 2FA by generating a valid TOTP code for the secret.
-        $code = $this->totpCode($setup['secret']);
-        $this->jsonRequest('POST', '/api/auth/2fa/enable', ['code' => $code], $token, '10.0.0.10');
+        // Only a one-way hash of the code is persisted.
+        $storedHash = (string) $this->em->getConnection()->fetchOne(
+            "SELECT code_hash FROM two_factor_challenge WHERE purpose = 'ENABLE' ORDER BY created_at DESC LIMIT 1",
+        );
+        self::assertNotSame('', $storedHash);
+        self::assertNotSame($enableCode, $storedHash);
+        self::assertStringNotContainsString($enableCode, $storedHash);
+        self::assertGreaterThan(30, strlen($storedHash));
+
+        // A wrong code does not enable 2FA and does not leak whether the code exists.
+        $wrongEnableCode = '000000' === $enableCode ? '999999' : '000000';
+        $this->jsonRequest('POST', '/api/account/2fa/enable/confirm', ['code' => $wrongEnableCode], $token, $this->ip());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Invalid or expired verification code.', $this->decode()['message']);
+
+        $this->jsonRequest('POST', '/api/account/2fa/enable/confirm', ['code' => $enableCode], $token, $this->ip());
         self::assertResponseIsSuccessful();
+        $enabled = $this->decode();
+        self::assertTrue($enabled['enabled']);
+        self::assertTrue($enabled['user']['twoFactorEnabled']);
 
-        // Login now requires 2FA.
+        // Password login now stops before issuing an access token.
         $this->jsonRequest('POST', '/api/auth/login', [
             'email' => 'analyst@bank.local',
             'password' => 'Password123!',
-        ], null, '10.0.0.11');
+        ], null, $this->ip());
         self::assertResponseIsSuccessful();
         $login = $this->decode();
         self::assertTrue($login['twoFactorRequired']);
-        self::assertArrayHasKey('twoFactorToken', $login);
+        self::assertArrayNotHasKey('token', $login);
+        self::assertNotEmpty($login['twoFactorToken']);
+        self::assertStringContainsString('***@bank.local', $login['maskedEmail']);
+        $loginCode = $this->latestEmailCode('analyst@bank.local');
 
-        // Wrong code fails.
+        // The pending token is not a JWT and cannot be used as an API access token.
+        $this->jsonRequest('GET', '/api/auth/me', [], $login['twoFactorToken'], $this->ip());
+        self::assertContains($this->client->getResponse()->getStatusCode(), [401, 403]);
+
+        $wrongLoginCode = '000000' === $loginCode ? '999999' : '000000';
         $this->jsonRequest('POST', '/api/auth/2fa/verify', [
             'token' => $login['twoFactorToken'],
-            'code' => '000000',
-        ], null, '10.0.0.11');
+            'code' => $wrongLoginCode,
+        ], null, $this->ip());
         self::assertResponseStatusCodeSame(401);
+        self::assertSame('Invalid or expired verification code.', $this->decode()['message']);
 
-        // Correct code succeeds.
-        $user = $this->em->getRepository(AppUser::class)->findOneByEmail('analyst@bank.local');
-        self::assertNotNull($user);
-        $freshCode = $this->totpCode((string) $user->getTotpSecret());
         $this->jsonRequest('POST', '/api/auth/2fa/verify', [
             'token' => $login['twoFactorToken'],
-            'code' => $freshCode,
-        ], null, '10.0.0.12');
+            'code' => $loginCode,
+        ], null, $this->ip());
         self::assertResponseIsSuccessful();
         $verified = $this->decode();
         self::assertArrayHasKey('token', $verified);
         self::assertFalse($verified['twoFactorRequired']);
+        self::assertTrue($verified['user']['twoFactorEnabled']);
+
+        // Codes and pending tokens are single-use.
+        $this->jsonRequest('POST', '/api/auth/2fa/verify', [
+            'token' => $login['twoFactorToken'],
+            'code' => $loginCode,
+        ], null, $this->ip());
+        self::assertResponseStatusCodeSame(401);
+
+        // Resend is throttled by a server-side cooldown and issues a fresh pending token.
+        $clock = new MockClock('2026-12-31 12:00:00');
+        Clock::set($clock);
+        $this->jsonRequest('POST', '/api/auth/login', [
+            'email' => 'analyst@bank.local',
+            'password' => 'Password123!',
+        ], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        $secondLogin = $this->decode();
+        self::assertTrue($secondLogin['twoFactorRequired']);
+        $this->latestEmailCode('analyst@bank.local');
+
+        $this->jsonRequest('POST', '/api/auth/2fa/resend', ['token' => $secondLogin['twoFactorToken']], null, $this->ip());
+        self::assertResponseStatusCodeSame(429);
+        $throttled = $this->decode();
+        self::assertGreaterThan(0, $throttled['retryAfterSeconds']);
+        self::assertArrayNotHasKey('twoFactorToken', $throttled);
+
+        $clock->sleep(61);
+        $this->jsonRequest('POST', '/api/auth/2fa/resend', ['token' => $secondLogin['twoFactorToken']], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        $resent = $this->decode();
+        self::assertTrue($resent['twoFactorRequired']);
+        self::assertNotSame($secondLogin['twoFactorToken'], $resent['twoFactorToken']);
+        self::assertSame(60, $resent['resendAfterSeconds']);
+        $resentCode = $this->latestEmailCode('analyst@bank.local');
+
+        // The previous pending token is invalidated by the resend.
+        $this->jsonRequest('POST', '/api/auth/2fa/verify', [
+            'token' => $secondLogin['twoFactorToken'],
+            'code' => $resentCode,
+        ], null, $this->ip());
+        self::assertResponseStatusCodeSame(401);
+
+        $this->jsonRequest('POST', '/api/auth/2fa/verify', [
+            'token' => $resent['twoFactorToken'],
+            'code' => $resentCode,
+        ], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        $resentVerified = $this->decode();
+        self::assertArrayHasKey('token', $resentVerified);
+        $accessToken = (string) $resentVerified['token'];
+
+        // Disabling also requires the current password and a fresh emailed code.
+        $this->jsonRequest('POST', '/api/account/2fa/disable/request', ['password' => 'wrong'], $accessToken, $this->ip());
+        self::assertResponseStatusCodeSame(422);
+
+        $this->jsonRequest('POST', '/api/account/2fa/disable/request', ['password' => 'Password123!'], $accessToken, $this->ip());
+        self::assertResponseIsSuccessful();
+        $disableCode = $this->latestEmailCode('analyst@bank.local');
+
+        $this->jsonRequest('POST', '/api/account/2fa/disable/confirm', ['code' => $disableCode], $accessToken, $this->ip());
+        self::assertResponseIsSuccessful();
+        $disabled = $this->decode();
+        self::assertFalse($disabled['enabled']);
+        self::assertFalse($disabled['user']['twoFactorEnabled']);
+
+        // Password login is direct again once 2FA is disabled.
+        $this->jsonRequest('POST', '/api/auth/login', [
+            'email' => 'analyst@bank.local',
+            'password' => 'Password123!',
+        ], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        $directLogin = $this->decode();
+        self::assertFalse($directLogin['twoFactorRequired']);
+        self::assertArrayHasKey('token', $directLogin);
+    }
+
+    public function testEmailTwoFactorLocksAfterFiveFailedCodesAndRejectsTamperedTokens(): void
+    {
+        $this->createUser('officer@bank.local', 'Password123!', AppUser::ROLE_LOAN_OFFICER);
+        $token = $this->loginAndGetToken('officer@bank.local', 'Password123!', $this->ip());
+
+        $this->jsonRequest('POST', '/api/account/2fa/enable/request', ['password' => 'Password123!'], $token, $this->ip());
+        self::assertResponseIsSuccessful();
+        $enableCode = $this->latestEmailCode('officer@bank.local');
+        $this->jsonRequest('POST', '/api/account/2fa/enable/confirm', ['code' => $enableCode], $token, $this->ip());
+        self::assertResponseIsSuccessful();
+
+        $this->jsonRequest('POST', '/api/auth/login', [
+            'email' => 'officer@bank.local',
+            'password' => 'Password123!',
+        ], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        $login = $this->decode();
+        $code = $this->latestEmailCode('officer@bank.local');
+        $pendingToken = (string) $login['twoFactorToken'];
+
+        // A tampered pending token is rejected before touching the challenge.
+        $tampered = substr($pendingToken, 0, -1).('A' === substr($pendingToken, -1) ? 'B' : 'A');
+        $this->jsonRequest('POST', '/api/auth/2fa/verify', ['token' => $tampered, 'code' => $code], null, $this->ip());
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame('Invalid or expired two-factor token.', $this->decode()['message']);
+
+        $wrongCode = '000000' === $code ? '999999' : '000000';
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            $this->jsonRequest('POST', '/api/auth/2fa/verify', ['token' => $pendingToken, 'code' => $wrongCode], null, $this->ip());
+            self::assertResponseStatusCodeSame(401);
+            self::assertSame('Invalid or expired verification code.', $this->decode()['message']);
+        }
+
+        // The challenge is locked after five failures, so even the real code is rejected.
+        $this->jsonRequest('POST', '/api/auth/2fa/verify', ['token' => $pendingToken, 'code' => $code], null, $this->ip());
+        self::assertResponseStatusCodeSame(401);
+
+        // A fresh login starts a new challenge and succeeds.
+        $this->jsonRequest('POST', '/api/auth/login', [
+            'email' => 'officer@bank.local',
+            'password' => 'Password123!',
+        ], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        $freshLogin = $this->decode();
+        self::assertTrue($freshLogin['twoFactorRequired']);
+        $freshCode = $this->latestEmailCode('officer@bank.local');
+
+        $this->jsonRequest('POST', '/api/auth/2fa/verify', [
+            'token' => $freshLogin['twoFactorToken'],
+            'code' => $freshCode,
+        ], null, $this->ip());
+        self::assertResponseIsSuccessful();
+        self::assertArrayHasKey('token', $this->decode());
     }
 
     private function createUser(string $email, string $password, string $role): AppUser
@@ -228,41 +403,25 @@ final class AuthApiTest extends WebTestCase
         return (string) $payload['token'];
     }
 
-    private function totpCode(string $secret): string
+    private function latestEmailCode(string $recipient): string
     {
-        // RFC6238 TOTP (SHA1, 6 digits, 30s) to avoid depending on internal bundle helpers in tests.
-        $period = 30;
-        $digits = 6;
-        $counter = intdiv(time(), $period);
-        $binaryCounter = pack('N2', 0, $counter);
-        $key = $this->base32Decode($secret);
-        $hash = hash_hmac('sha1', $binaryCounter, $key, true);
-        $offset = ord($hash[19]) & 0xf;
-        $binary = ((ord($hash[$offset]) & 0x7f) << 24)
-            | ((ord($hash[$offset + 1]) & 0xff) << 16)
-            | ((ord($hash[$offset + 2]) & 0xff) << 8)
-            | (ord($hash[$offset + 3]) & 0xff);
+        $messages = self::getMailerMessages();
+        self::assertNotEmpty($messages, 'Expected a two-factor verification email to be sent.');
+        $email = $messages[array_key_last($messages)];
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame($recipient, $email->getTo()[0]->getAddress());
+        self::assertStringContainsString('Bank & Loan Management', (string) $email->getTextBody());
 
-        return str_pad((string) ($binary % (10 ** $digits)), $digits, '0', STR_PAD_LEFT);
+        $text = (string) $email->getTextBody();
+        self::assertSame(1, preg_match('/\b(\d{6})\b/', $text, $matches), 'Expected a 6-digit code in the email.');
+
+        return $matches[1];
     }
 
-    private function base32Decode(string $secret): string
+    private function ip(): string
     {
-        $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-        $secret = strtoupper(preg_replace('/[^A-Z2-7]/', '', $secret) ?? '');
-        $bits = '';
-        for ($i = 0; $i < strlen($secret); $i++) {
-            $val = strpos($alphabet, $secret[$i]);
-            if (false === $val) {
-                continue;
-            }
-            $bits .= str_pad(decbin($val), 5, '0', STR_PAD_LEFT);
-        }
-        $bytes = '';
-        for ($i = 0; $i + 8 <= strlen($bits); $i += 8) {
-            $bytes .= chr(bindec(substr($bits, $i, 8)));
-        }
+        $n = self::$ipCounter++;
 
-        return $bytes;
+        return '10.77.'.intdiv($n, 250).'.'.($n % 250 + 1);
     }
 }

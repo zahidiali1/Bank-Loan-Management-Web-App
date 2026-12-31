@@ -153,6 +153,124 @@
   <div class="col-12 col-xl-5">
     <div class="card border-0 shadow-sm">
       <div class="card-body">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-1">
+          <h5 class="mb-1">{{ 'Sign-in security' | t }}</h5>
+          <span class="badge" [ngClass]="twoFactorEnabled() ? 'text-bg-success' : 'text-bg-secondary'">
+            {{ (twoFactorEnabled() ? 'Enabled' : 'Disabled') | t }}
+          </span>
+        </div>
+        <p class="text-secondary small mb-3">{{ 'Add an extra step to every sign-in with a 6-digit code sent to your email.' | t }}</p>
+
+        @if (twoFactorError()) {
+          <div class="alert alert-danger py-2 small" role="alert">{{ twoFactorError() | t }}</div>
+        }
+        @if (twoFactorSuccess()) {
+          <div class="alert alert-success py-2 small" role="status">{{ twoFactorSuccess() | t }}</div>
+        }
+        @if (twoFactorInfo()) {
+          <div class="alert alert-success py-2 small" role="status">{{ twoFactorInfo() | t }}</div>
+        }
+
+        @if (twoFactorStep() === 'idle') {
+          <p class="small text-secondary mb-3">
+            {{ (twoFactorEnabled()
+              ? 'Two-factor authentication is active. You will receive a code by email each time you sign in.'
+              : 'Two-factor authentication is off. We recommend enabling it to protect your account.') | t }}
+          </p>
+          @if (twoFactorEnabled()) {
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="startTwoFactor('disable')">
+              {{ 'Disable two-factor authentication' | t }}
+            </button>
+          } @else {
+            <button type="button" class="btn btn-sm btn-primary" (click)="startTwoFactor('enable')">
+              {{ 'Enable two-factor authentication' | t }}
+            </button>
+          }
+        } @else if (twoFactorStep() === 'password') {
+          <h6 class="fw-semibold mb-1">{{ 'Confirm your password' | t }}</h6>
+          <p class="small text-secondary mb-3">
+            {{ (twoFactorAction() === 'enable'
+              ? 'Enter your current password to receive a verification code by email.'
+              : 'Enter your current password to receive a code to turn off two-factor authentication.') | t }}
+          </p>
+          <label class="form-label" for="twoFactorPassword">{{ 'Current password' | t }}</label>
+          <input
+            id="twoFactorPassword"
+            type="password"
+            class="form-control mb-3"
+            autocomplete="current-password"
+            [ngModel]="twoFactorPassword()"
+            (ngModelChange)="twoFactorPassword.set($event)"
+            [disabled]="twoFactorBusy()"
+            (keydown.enter)="sendTwoFactorPassword()"
+          />
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="twoFactorBusy()" (click)="sendTwoFactorPassword()">
+              {{ (twoFactorLoading() ? 'Sending code…' : 'Send code') | t }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="twoFactorBusy()" (click)="cancelTwoFactor()">
+              {{ 'Cancel' | t }}
+            </button>
+          </div>
+        } @else {
+          <h6 class="fw-semibold mb-1">
+            {{ (twoFactorAction() === 'enable'
+              ? 'Enter the 6-digit code we sent to your email.'
+              : 'Enter the 6-digit code we sent to your email to turn off two-factor authentication.') | t }}
+          </h6>
+          @if (twoFactorCodeExpired()) {
+            <div class="alert alert-warning py-2 small">{{ 'Your code has expired. Request a new code to continue.' | t }}</div>
+          } @else {
+            <p class="small text-secondary mb-3">{{ 'Code expires in {time}.' | t: { time: formatCountdown(twoFactorCodeExpirySeconds()) } }}</p>
+          }
+          <label class="form-label" for="twoFactorCode">{{ 'Authentication code' | t }}</label>
+          <input
+            id="twoFactorCode"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            autocomplete="one-time-code"
+            class="form-control mb-2"
+            [ngModel]="twoFactorCode()"
+            (ngModelChange)="twoFactorCode.set($event)"
+            [disabled]="twoFactorBusy()"
+            (keydown.enter)="confirmTwoFactor()"
+          />
+          <button
+            type="button"
+            class="btn btn-link btn-sm p-0 text-decoration-none mb-3"
+            [disabled]="twoFactorBusy() || twoFactorResendWaitSeconds() > 0"
+            (click)="resendTwoFactorCode()"
+          >
+            @if (twoFactorResending()) {
+              {{ 'Resending…' | t }}
+            } @else if (twoFactorResendWaitSeconds() > 0) {
+              {{ 'Resend code in {seconds}s' | t: { seconds: twoFactorResendWaitSeconds() } }}
+            } @else {
+              {{ 'Resend code' | t }}
+            }
+          </button>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="btn btn-sm btn-primary"
+              [disabled]="twoFactorBusy() || twoFactorCodeExpired() || twoFactorCode().length !== 6"
+              (click)="confirmTwoFactor()"
+            >
+              {{ (twoFactorLoading()
+                ? 'Verifying…'
+                : (twoFactorAction() === 'enable' ? 'Verify and enable' : 'Verify and disable')) | t }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="twoFactorBusy()" (click)="cancelTwoFactor()">
+              {{ 'Cancel' | t }}
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-body">
         <h5 class="mb-1">{{ 'Account information' | t }}</h5>
         <p class="text-secondary small mb-4">{{ 'Your account details are read-only. Only the profile picture can be changed.' | t }}</p>
 

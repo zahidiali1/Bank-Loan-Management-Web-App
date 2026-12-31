@@ -12,6 +12,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isApiRequest = req.url.startsWith('/api') || req.url.includes('/api/');
   const isAuthRequest = req.url.includes('/api/auth/login')
     || req.url.includes('/api/auth/2fa/verify')
+    || req.url.includes('/api/auth/2fa/resend')
     || req.url.includes('/api/auth/password/');
 
   const authReq = token && isApiRequest && !isAuthRequest

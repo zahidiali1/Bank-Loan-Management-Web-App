@@ -33,7 +33,16 @@ export interface LoginSuccessResponse {
 export interface LoginTwoFactorResponse {
   twoFactorRequired: true;
   twoFactorToken: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  maskedEmail: string;
   message: string;
+}
+
+export interface TwoFactorSessionMeta {
+  maskedEmail: string;
+  expiresAt: number;
+  resendAvailableAt: number;
 }
 
 export type LoginResponse = LoginSuccessResponse | LoginTwoFactorResponse;
@@ -52,11 +61,20 @@ export interface ResetPasswordRequest {
   password: string;
 }
 
-export interface TwoFactorSetupResponse {
+export interface TwoFactorResendRequest {
+  token: string;
+}
+
+export interface AccountTwoFactorRequestResponse {
+  message: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+export interface AccountTwoFactorConfirmResponse {
+  message: string;
   enabled: boolean;
-  secret: string | null;
-  provisioningUri: string;
-  issuer: string;
+  user: AuthUser;
 }
 
 export interface MessageResponse {

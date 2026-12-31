@@ -18,7 +18,8 @@ final class AuditLogSanitizerTest extends TestCase
             'email' => 'officer@bank.local',
             'passwordHash' => '$2y$13$secret-hash',
             'new_password' => 'plain-secret',
-            'totpSecret' => 'JBSWY3DPEHPK3PXP',
+            'codeHash' => '$2y$04$not-a-real-code-hash',
+            'twoFactorCode' => '123456',
             'resetToken' => 'token-value',
             'api_key' => 'key-value',
             'Authorization' => 'Bearer abc',
@@ -32,7 +33,8 @@ final class AuditLogSanitizerTest extends TestCase
         self::assertSame('officer@bank.local', $result['email']);
         self::assertSame(AuditLogSanitizer::REDACTED, $result['passwordHash']);
         self::assertSame(AuditLogSanitizer::REDACTED, $result['new_password']);
-        self::assertSame(AuditLogSanitizer::REDACTED, $result['totpSecret']);
+        self::assertSame(AuditLogSanitizer::REDACTED, $result['codeHash']);
+        self::assertSame(AuditLogSanitizer::REDACTED, $result['twoFactorCode']);
         self::assertSame(AuditLogSanitizer::REDACTED, $result['resetToken']);
         self::assertSame(AuditLogSanitizer::REDACTED, $result['api_key']);
         self::assertSame(AuditLogSanitizer::REDACTED, $result['Authorization']);
@@ -86,5 +88,7 @@ final class AuditLogSanitizerTest extends TestCase
         self::assertFalse($sanitizer->isSensitiveKey('monthlyIncome'));
         self::assertTrue($sanitizer->isSensitiveKey('password_hash'));
         self::assertTrue($sanitizer->isSensitiveKey('refreshToken'));
+        self::assertTrue($sanitizer->isSensitiveKey('codeHash'));
+        self::assertTrue($sanitizer->isSensitiveKey('two_factor_code'));
     }
 }

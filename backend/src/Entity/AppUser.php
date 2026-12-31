@@ -7,9 +7,6 @@ namespace App\Entity;
 use App\Repository\AppUserRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
-use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
-use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -20,7 +17,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\UniqueConstraint(name: 'uniq_app_user_email', columns: ['email'])]
 #[ORM\HasLifecycleCallbacks]
 #[UniqueEntity(fields: ['email'], message: 'This email is already used.')]
-class AppUser implements UserInterface, PasswordAuthenticatedUserInterface, TwoFactorInterface
+class AppUser implements UserInterface, PasswordAuthenticatedUserInterface
 {
     public const ROLE_LOAN_OFFICER = 'ROLE_LOAN_OFFICER';
     public const ROLE_CREDIT_ANALYST = 'ROLE_CREDIT_ANALYST';
@@ -84,9 +81,6 @@ class AppUser implements UserInterface, PasswordAuthenticatedUserInterface, TwoF
 
     #[ORM\Column(options: ['default' => true])]
     private bool $isActive = true;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $totpSecret = null;
 
     #[ORM\Column(options: ['default' => false])]
     private bool $isTwoFactorEnabled = false;
@@ -276,37 +270,6 @@ class AppUser implements UserInterface, PasswordAuthenticatedUserInterface, TwoF
     public function setIsActive(bool $isActive): self
     {
         $this->isActive = $isActive;
-
-        return $this;
-    }
-
-    public function isTotpAuthenticationEnabled(): bool
-    {
-        return $this->isTwoFactorEnabled && null !== $this->totpSecret && '' !== $this->totpSecret;
-    }
-
-    public function getTotpAuthenticationUsername(): string
-    {
-        return $this->email;
-    }
-
-    public function getTotpAuthenticationConfiguration(): ?TotpConfigurationInterface
-    {
-        if (null === $this->totpSecret || '' === $this->totpSecret) {
-            return null;
-        }
-
-        return new TotpConfiguration($this->totpSecret, TotpConfiguration::ALGORITHM_SHA1, 30, 6);
-    }
-
-    public function getTotpSecret(): ?string
-    {
-        return $this->totpSecret;
-    }
-
-    public function setTotpSecret(?string $totpSecret): self
-    {
-        $this->totpSecret = $totpSecret;
 
         return $this;
     }

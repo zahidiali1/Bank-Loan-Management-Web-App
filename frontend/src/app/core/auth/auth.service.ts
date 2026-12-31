@@ -9,14 +9,17 @@ import {
   LoginRequest,
   LoginResponse,
   LoginSuccessResponse,
+  LoginTwoFactorResponse,
   MessageResponse,
   ResetPasswordRequest,
-  TwoFactorSetupResponse,
+  TwoFactorResendRequest,
+  TwoFactorSessionMeta,
   TwoFactorVerifyRequest,
 } from './auth.models';
 
 const TOKEN_KEY = 'blm_auth_token';
 const PENDING_2FA_KEY = 'blm_pending_2fa_token';
+const PENDING_2FA_META_KEY = 'blm_pending_2fa_meta';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -25,6 +28,7 @@ export class AuthService {
   readonly currentUser = signal<AuthUser | null>(null);
   readonly token = signal<string | null>(localStorage.getItem(TOKEN_KEY));
   readonly pendingTwoFactorToken = signal<string | null>(sessionStorage.getItem(PENDING_2FA_KEY));
+  readonly pendingTwoFactorMeta = signal<TwoFactorSessionMeta | null>(this.readPendingMeta());
 
   readonly isAuthenticated = computed(() => this.token() !== null && this.currentUser() !== null);
   readonly currentRole = computed<UserRole | null>(() => this.currentUser()?.role ?? null);
@@ -39,8 +43,8 @@ export class AuthService {
     return this.http.post<LoginResponse>(`${environment.apiBaseUrl}/auth/login`, payload).pipe(
       tap((response) => {
         if (response.twoFactorRequired) {
-          this.setPendingTwoFactorToken(response.twoFactorToken);
           this.clearSession();
+          this.setPendingTwoFactor(response);
           return;
         }
         this.clearPendingTwoFactorToken();
@@ -72,19 +76,32 @@ export class AuthService {
     return this.http.post<MessageResponse>(`${environment.apiBaseUrl}/auth/password/reset`, payload);
   }
 
-  setupTwoFactor(): Observable<TwoFactorSetupResponse> {
-    return this.http.post<TwoFactorSetupResponse>(`${environment.apiBaseUrl}/auth/2fa/setup`, {});
+  resendTwoFactor(): Observable<LoginTwoFactorResponse> {
+    const token = this.pendingTwoFactorToken();
+    if (!token) {
+      return throwError(() => new Error('Two-factor session is missing. Please sign in again.'));
+    }
+
+    const payload: TwoFactorResendRequest = { token };
+    return this.http.post<LoginTwoFactorResponse>(`${environment.apiBaseUrl}/auth/2fa/resend`, payload).pipe(
+      tap((response) => this.setPendingTwoFactor(response)),
+    );
   }
 
-  enableTwoFactor(code: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${environment.apiBaseUrl}/auth/2fa/enable`, { code }).pipe(
-      tap(() => {
-        const user = this.currentUser();
-        if (user) {
-          this.currentUser.set({ ...user, twoFactorEnabled: true });
-        }
-      }),
-    );
+  /** Applies a server-provided cooldown after a throttled resend attempt. */
+  deferTwoFactorResend(seconds: number): void {
+    const meta = this.pendingTwoFactorMeta();
+    if (!meta) {
+      return;
+    }
+    this.setPendingMeta({
+      ...meta,
+      resendAvailableAt: Date.now() + Math.max(0, seconds) * 1000,
+    });
+  }
+
+  cancelTwoFactor(): void {
+    this.clearPendingTwoFactorToken();
   }
 
   loadCurrentUser(): Observable<AuthUser | null> {
@@ -137,13 +154,59 @@ export class AuthService {
     this.currentUser.set(null);
   }
 
-  private setPendingTwoFactorToken(token: string): void {
-    sessionStorage.setItem(PENDING_2FA_KEY, token);
-    this.pendingTwoFactorToken.set(token);
+  private setPendingTwoFactor(response: LoginTwoFactorResponse): void {
+    const now = Date.now();
+    sessionStorage.setItem(PENDING_2FA_KEY, response.twoFactorToken);
+    this.pendingTwoFactorToken.set(response.twoFactorToken);
+    this.setPendingMeta({
+      maskedEmail: response.maskedEmail,
+      expiresAt: now + response.expiresInSeconds * 1000,
+      resendAvailableAt: now + response.resendAfterSeconds * 1000,
+    });
+  }
+
+  private setPendingMeta(meta: TwoFactorSessionMeta): void {
+    try {
+      sessionStorage.setItem(PENDING_2FA_META_KEY, JSON.stringify(meta));
+    } catch {
+      // Ignore storage failures (private mode); in-memory state still works.
+    }
+    this.pendingTwoFactorMeta.set(meta);
+  }
+
+  private readPendingMeta(): TwoFactorSessionMeta | null {
+    if (!sessionStorage.getItem(PENDING_2FA_KEY)) {
+      sessionStorage.removeItem(PENDING_2FA_META_KEY);
+      return null;
+    }
+    try {
+      const raw = sessionStorage.getItem(PENDING_2FA_META_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw) as Partial<TwoFactorSessionMeta> | null;
+      if (
+        !parsed
+        || typeof parsed.maskedEmail !== 'string'
+        || typeof parsed.expiresAt !== 'number'
+        || typeof parsed.resendAvailableAt !== 'number'
+      ) {
+        return null;
+      }
+      return {
+        maskedEmail: parsed.maskedEmail,
+        expiresAt: parsed.expiresAt,
+        resendAvailableAt: parsed.resendAvailableAt,
+      };
+    } catch {
+      return null;
+    }
   }
 
   private clearPendingTwoFactorToken(): void {
     sessionStorage.removeItem(PENDING_2FA_KEY);
+    sessionStorage.removeItem(PENDING_2FA_META_KEY);
     this.pendingTwoFactorToken.set(null);
+    this.pendingTwoFactorMeta.set(null);
   }
 }

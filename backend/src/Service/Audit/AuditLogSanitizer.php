@@ -19,6 +19,9 @@ final class AuditLogSanitizer
         'token',
         'apikey',
         'authorization',
+        'codehash',
+        'verificationcode',
+        'twofactorcode',
     ];
 
     /**

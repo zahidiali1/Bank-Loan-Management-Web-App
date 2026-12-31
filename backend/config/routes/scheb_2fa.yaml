@@ -1,2 +1,0 @@
-# API 2FA is handled by App\Controller\Api\AuthController.
-# The bundle's default HTML form routes are intentionally not enabled.

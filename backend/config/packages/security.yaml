@@ -31,7 +31,7 @@ security:
     access_control:
         - { path: ^/api/doc(?:\.json)?$, roles: PUBLIC_ACCESS }
         - { path: ^/api/health$, roles: PUBLIC_ACCESS }
-        - { path: ^/api/auth/(login|2fa/verify|password/forgot|password/reset)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/(login|2fa/verify|2fa/resend|password/forgot|password/reset)$, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: ROLE_USER }
 
 when@test:

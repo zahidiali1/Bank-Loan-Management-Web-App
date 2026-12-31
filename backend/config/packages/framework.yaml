@@ -23,6 +23,10 @@ framework:
             interval: '15 minutes'
         two_factor:
             policy: sliding_window
+            limit: 15
+            interval: '15 minutes'
+        two_factor_email:
+            policy: sliding_window
             limit: 5
             interval: '15 minutes'
 

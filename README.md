@@ -4,7 +4,7 @@ A web application for managing customers, loan applications, disbursements, and 
 
 ## Features
 
-- **Authentication:** JWT login with two-factor authentication (2FA)
+- **Authentication:** JWT login with email two-factor authentication (6-digit code)
 - **Role-based access:** Loan Officer, Credit Analyst, Lending Manager, Admin
 - **Dashboard:** KPI cards, charts, and a recent activity feed
 - **Customer management:** Profiles, search, and filters
@@ -25,7 +25,7 @@ A web application for managing customers, loan applications, disbursements, and 
 | Frontend | Angular, Angular Material, ng2-charts |
 | Backend | PHP 8.3, Symfony 7, Doctrine ORM |
 | Database | MySQL / PostgreSQL |
-| Auth | JWT + scheb/2fa-bundle |
+| Auth | JWT + email one-time-code 2FA |
 | Mail | Symfony Mailer + Messenger (MailHog for dev) |
 | DevOps | Docker, Docker Compose |
 
@@ -43,14 +43,14 @@ docker-compose.yml
 Bank-Loan-Management-Web-App/
 ├── backend/                      # Symfony 7 (REST API)
 │   ├── config/
-│   │   ├── packages/             # security, doctrine, messenger, mailer, scheb_2fa...
+│   │   ├── packages/             # security, doctrine, messenger, mailer, rate limiter...
 │   │   └── routes.yaml
 │   ├── migrations/
 │   ├── src/
 │   │   ├── Controller/Api/       # AuthController, CustomerController, LoanController,
 │   │   │                         # RepaymentController, ReportController, ...
-│   │   ├── Entity/               # User, Customer, LoanOffer, LoanApplication, Loan,
-│   │   │                         # Installment, Repayment, Collateral, Notification, AuditLog
+│   │   ├── Entity/               # User, TwoFactorChallenge, Customer, LoanOffer, LoanApplication,
+│   │   │                         # Loan, Installment, Repayment, Collateral, Notification, AuditLog
 │   │   ├── Repository/
 │   │   ├── Service/
 │   │   │   ├── Loan/             # LoanCalculator, AmortizationService, EligibilityService,
@@ -58,10 +58,11 @@ Bank-Loan-Management-Web-App/
 │   │   │   ├── Export/           # CsvExporter, PdfExporter
 │   │   │   ├── Import/           # CsvImporter (+ validation)
 │   │   │   ├── Notification/     # NotificationService (in-app + email)
+│   │   │   ├── TwoFactor/        # TwoFactorService (hashed email codes, cooldowns)
 │   │   │   └── Dashboard/        # KpiService, ChartDataService
 │   │   ├── Security/
 │   │   │   ├── Voter/            # LoanVoter, CustomerVoter (role-based rules)
-│   │   │   └── TwoFactor/        # 2FA config / providers
+│   │   │   └── TwoFactor/        # opaque pending-login token service
 │   │   ├── EventSubscriber/      # AuditLogSubscriber (Doctrine events)
 │   │   ├── Command/              # app:check-overdue, app:send-reminders (cron)
 │   │   ├── Message/ + MessageHandler/   # async emails (Messenger)
@@ -77,7 +78,7 @@ Bank-Loan-Management-Web-App/
 │       ├── shared/               # table, KPI card, chart wrapper, pipes, dialogs
 │       ├── layout/               # sidebar, navbar, notification bell
 │       └── features/             # lazy-loaded feature modules
-│           ├── auth/             # login, 2FA verification
+│           ├── auth/             # login, email 2FA verification
 │           ├── dashboard/        # KPI cards, charts, activity feed
 │           ├── customers/        # list, profile, form
 │           ├── loans/
@@ -147,6 +148,15 @@ php bin/console app:send-reminders
 | Approve / disburse loan | no | no | yes | yes |
 | Manage users and roles | no | no | no | yes |
 | View audit log | no | no | yes | yes |
+
+## Two-factor authentication
+
+Each user can turn email two-factor authentication on or off from **Settings → Sign-in security**. Enabling or disabling requires the current password plus a 6-digit code sent to the account email. Once enabled, every role receives a fresh code by email after a correct password login.
+
+- Codes expire after 10 minutes, are single-use, allow at most 5 failed attempts, and are stored only as one-way password hashes.
+- Resend requests are rate-limited with a 60-second cooldown; requesting a new code invalidates older codes for the same action.
+- The pending login token returned between password and code verification is an opaque HMAC-signed token with a separate key derivation; it is not a JWT and cannot be used as an API access token.
+- Production deployments must set a unique `APP_SECRET`, serve the app over HTTPS, and use TLS for `MAILER_DSN`. Development uses MailHog at http://localhost:8025.
 
 ## Data sources
 

@@ -1,5 +1,5 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AccountService } from '../../../../core/api/account.service';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -13,6 +13,7 @@ import {
   NotificationChannelOption,
 } from '../../../../core/models/settings.model';
 import { DisplayCurrencyService } from '../../../../core/services/display-currency.service';
+import { formatCountdown } from '../../../../core/utils/countdown';
 
 interface LanguageRow {
   code: string;
@@ -23,6 +24,8 @@ interface LanguageRow {
 }
 
 type PermissionState = NotificationPermission | 'unsupported';
+type TwoFactorAction = 'enable' | 'disable';
+type TwoFactorStep = 'idle' | 'password' | 'code';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -38,6 +41,7 @@ export class SettingsPage {
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly currency = inject(DisplayCurrencyService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly user = this.auth.currentUser;
   readonly uiLanguages = UI_LANGUAGES;
@@ -60,8 +64,43 @@ export class SettingsPage {
   readonly avatarError = signal<string | null>(null);
   readonly avatarSuccess = signal<string | null>(null);
 
+  readonly twoFactorEnabled = computed(() => this.user()?.twoFactorEnabled === true);
+  readonly twoFactorStep = signal<TwoFactorStep>('idle');
+  readonly twoFactorAction = signal<TwoFactorAction | null>(null);
+  readonly twoFactorPassword = signal('');
+  readonly twoFactorCode = signal('');
+  readonly twoFactorLoading = signal(false);
+  readonly twoFactorResending = signal(false);
+  readonly twoFactorError = signal<string | null>(null);
+  readonly twoFactorSuccess = signal<string | null>(null);
+  readonly twoFactorInfo = signal<string | null>(null);
+  readonly twoFactorExpiresAt = signal<number | null>(null);
+  readonly twoFactorResendAt = signal<number | null>(null);
+  readonly now = signal(Date.now());
+  readonly twoFactorBusy = computed(() => this.twoFactorLoading() || this.twoFactorResending());
+  readonly twoFactorCodeExpirySeconds = computed(() =>
+    Math.max(0, Math.ceil(((this.twoFactorExpiresAt() ?? 0) - this.now()) / 1000)),
+  );
+  readonly twoFactorResendWaitSeconds = computed(() =>
+    Math.max(0, Math.ceil(((this.twoFactorResendAt() ?? 0) - this.now()) / 1000)),
+  );
+  readonly twoFactorCodeExpired = computed(
+    () => this.twoFactorStep() === 'code' && this.twoFactorCodeExpirySeconds() <= 0,
+  );
+  readonly formatCountdown = formatCountdown;
+
+  private twoFactorPasswordSecret: string | null = null;
+  private twoFactorTicker: ReturnType<typeof setInterval> | null = null;
+
   readonly notificationSupported = typeof Notification !== 'undefined';
   readonly notificationPermission = signal<PermissionState>(this.readPermission());
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearTwoFactorSecret();
+      this.stopTwoFactorTicker();
+    });
+  }
 
   readonly languageRows = computed<LanguageRow[]>(() => {
     const query = this.languageQuery().trim().toLowerCase();
@@ -234,6 +273,177 @@ export class SettingsPage {
         this.avatarError.set(this.errorMessage(err, this.i18n.t('Failed to remove profile picture.')));
       },
     });
+  }
+
+  startTwoFactor(action: TwoFactorAction): void {
+    this.resetTwoFactorFlow();
+    this.twoFactorError.set(null);
+    this.twoFactorSuccess.set(null);
+    this.twoFactorAction.set(action);
+    this.twoFactorStep.set('password');
+  }
+
+  cancelTwoFactor(): void {
+    this.resetTwoFactorFlow();
+    this.twoFactorError.set(null);
+  }
+
+  sendTwoFactorPassword(): void {
+    if (this.twoFactorBusy()) {
+      return;
+    }
+    const action = this.twoFactorAction();
+    if (action !== 'enable' && action !== 'disable') {
+      return;
+    }
+    const password = this.twoFactorPassword();
+    if (password.length === 0) {
+      this.twoFactorError.set('Current password is required.');
+      return;
+    }
+
+    this.twoFactorError.set(null);
+    this.twoFactorInfo.set(null);
+    this.twoFactorLoading.set(true);
+    const request$ = action === 'enable'
+      ? this.account.requestEnableTwoFactor(password)
+      : this.account.requestDisableTwoFactor(password);
+    request$.subscribe({
+      next: (response) => {
+        this.twoFactorLoading.set(false);
+        this.twoFactorPasswordSecret = password;
+        this.twoFactorPassword.set('');
+        this.twoFactorCode.set('');
+        this.twoFactorStep.set('code');
+        this.applyTwoFactorDeliveryMeta(response);
+        this.startTwoFactorTicker();
+      },
+      error: (err) => {
+        this.twoFactorLoading.set(false);
+        this.twoFactorError.set(
+          this.errorMessage(err, this.i18n.t('Could not send verification code. Please try again.')),
+        );
+      },
+    });
+  }
+
+  confirmTwoFactor(): void {
+    if (this.twoFactorBusy()) {
+      return;
+    }
+    const action = this.twoFactorAction();
+    if (action !== 'enable' && action !== 'disable') {
+      return;
+    }
+    const code = this.twoFactorCode().trim();
+    if (!/^\d{6}$/.test(code)) {
+      this.twoFactorError.set('Enter a 6-digit code.');
+      return;
+    }
+    if (this.twoFactorCodeExpired()) {
+      this.twoFactorError.set('Your code has expired. Request a new code to continue.');
+      return;
+    }
+
+    this.twoFactorError.set(null);
+    this.twoFactorInfo.set(null);
+    this.twoFactorLoading.set(true);
+    const request$ = action === 'enable'
+      ? this.account.confirmEnableTwoFactor(code)
+      : this.account.confirmDisableTwoFactor(code);
+    request$.subscribe({
+      next: (response) => {
+        this.auth.currentUser.set(response.user);
+        this.resetTwoFactorFlow();
+        this.twoFactorSuccess.set(
+          action === 'enable'
+            ? 'Two-factor authentication enabled.'
+            : 'Two-factor authentication disabled.',
+        );
+      },
+      error: (err) => {
+        this.twoFactorLoading.set(false);
+        this.twoFactorError.set(
+          this.errorMessage(err, this.i18n.t('Could not update two-factor authentication. Please try again.')),
+        );
+      },
+    });
+  }
+
+  resendTwoFactorCode(): void {
+    if (this.twoFactorBusy() || this.twoFactorResendWaitSeconds() > 0) {
+      return;
+    }
+    const action = this.twoFactorAction();
+    const password = this.twoFactorPasswordSecret;
+    if ((action !== 'enable' && action !== 'disable') || password === null) {
+      this.twoFactorError.set('Current password is required.');
+      return;
+    }
+
+    this.twoFactorError.set(null);
+    this.twoFactorInfo.set(null);
+    this.twoFactorResending.set(true);
+    const request$ = action === 'enable'
+      ? this.account.requestEnableTwoFactor(password)
+      : this.account.requestDisableTwoFactor(password);
+    request$.subscribe({
+      next: (response) => {
+        this.twoFactorResending.set(false);
+        this.twoFactorCode.set('');
+        this.applyTwoFactorDeliveryMeta(response);
+        this.twoFactorInfo.set('A new code has been sent.');
+      },
+      error: (err) => {
+        this.twoFactorResending.set(false);
+        if (err?.status === 429 && Number(err?.error?.retryAfterSeconds) > 0) {
+          const now = Date.now();
+          this.now.set(now);
+          this.twoFactorResendAt.set(now + Number(err.error.retryAfterSeconds) * 1000);
+        }
+        this.twoFactorError.set(
+          this.errorMessage(err, this.i18n.t('Could not resend the code. Please try again.')),
+        );
+      },
+    });
+  }
+
+  private resetTwoFactorFlow(): void {
+    this.stopTwoFactorTicker();
+    this.clearTwoFactorSecret();
+    this.twoFactorStep.set('idle');
+    this.twoFactorAction.set(null);
+    this.twoFactorPassword.set('');
+    this.twoFactorCode.set('');
+    this.twoFactorLoading.set(false);
+    this.twoFactorResending.set(false);
+    this.twoFactorInfo.set(null);
+    this.twoFactorExpiresAt.set(null);
+    this.twoFactorResendAt.set(null);
+  }
+
+  private applyTwoFactorDeliveryMeta(response: { expiresInSeconds: number; resendAfterSeconds: number }): void {
+    const now = Date.now();
+    this.now.set(now);
+    this.twoFactorExpiresAt.set(now + response.expiresInSeconds * 1000);
+    this.twoFactorResendAt.set(now + response.resendAfterSeconds * 1000);
+  }
+
+  private startTwoFactorTicker(): void {
+    this.stopTwoFactorTicker();
+    this.now.set(Date.now());
+    this.twoFactorTicker = setInterval(() => this.now.set(Date.now()), 1000);
+  }
+
+  private stopTwoFactorTicker(): void {
+    if (this.twoFactorTicker !== null) {
+      clearInterval(this.twoFactorTicker);
+      this.twoFactorTicker = null;
+    }
+  }
+
+  private clearTwoFactorSecret(): void {
+    this.twoFactorPasswordSecret = null;
   }
 
   channelTitle(channel: NotificationChannel): string {

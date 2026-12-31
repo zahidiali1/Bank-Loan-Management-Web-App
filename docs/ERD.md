@@ -16,6 +16,7 @@ erDiagram
     USER ||--o{ REPAYMENT : records
     USER ||--o{ NOTIFICATION : receives
     USER ||--o{ AUDIT_LOG : performs
+    USER ||--o{ TWO_FACTOR_CHALLENGE : verifies
     USER ||--o{ CUSTOMER : "created by"
 
     CUSTOMER ||--o{ LOAN_APPLICATION : submits
@@ -50,13 +51,29 @@ Application user (staff). The table is named `app_user` because `user` is reserv
 | last_name | varchar(100) NOT NULL | |
 | role | varchar(40) NOT NULL | one of `ROLE_LOAN_OFFICER`, `ROLE_CREDIT_ANALYST`, `ROLE_LENDING_MANAGER`, `ROLE_ADMIN` |
 | is_active | boolean NOT NULL default true | deactivated users cannot log in |
-| totp_secret | varchar(255) NULL | encrypted TOTP secret (Scheb 2FA) |
-| is_two_factor_enabled | boolean NOT NULL default false | true once setup is confirmed |
+| is_two_factor_enabled | boolean NOT NULL default false | true once email two-factor setup is confirmed |
 | last_login_at | timestamptz NULL | |
 | created_at | timestamptz NOT NULL | |
 | updated_at | timestamptz NOT NULL | |
 
 Indexes: `UNIQUE(email)`, `INDEX(role)`, `INDEX(is_active)`.
+
+### `two_factor_challenge`
+Short-lived, single-use verification codes for login and account security changes. Plain codes are never stored; only a one-way password hash is persisted.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | UUID v7 |
+| user_id | uuid FK NOT NULL | references `app_user(id)` `ON DELETE CASCADE` |
+| purpose | varchar(20) NOT NULL | `LOGIN`, `ENABLE` or `DISABLE` |
+| code_hash | varchar(255) NOT NULL | one-way hash of the 6-digit code |
+| attempts | smallint NOT NULL default 0 | failed verification attempts |
+| max_attempts | smallint NOT NULL default 5 | challenge locks after this many failures |
+| expires_at | timestamptz NOT NULL | created_at + 10 minutes |
+| consumed_at | timestamptz NULL | set when used, replaced, locked or delivery fails |
+| created_at | timestamptz NOT NULL | |
+
+Indexes: `INDEX(user_id, purpose, created_at)`, `INDEX(expires_at)`.
 
 ### `customer`
 A bank client on whose behalf applications are created.
@@ -339,7 +356,8 @@ No UPDATE/DELETE at application level (append-only).
 - **Allocation table:** `repayment_allocation` makes partial/over payments explainable and auditable (allocation order: fee -> interest -> principal, oldest installment first).
 - **1:1 disbursement guard:** `loan.application_id` is unique, which prevents double disbursement at the database level in addition to service checks.
 - **Soft archive for customers:** customers with loans/applications are archived, not hard-deleted.
-- **Audit immutability:** audit rows are insert-only; the subscriber redacts secrets (passwords, TOTP secrets, tokens).
+- **Audit immutability:** audit rows are insert-only; the subscriber redacts secrets (passwords, verification codes and hashes, tokens).
+- **Two-factor security:** email codes are single-use, expire after 10 minutes, allow 5 attempts, and are stored as one-way hashes. Pending login tokens are opaque HMAC tokens separate from API JWTs so they can never authenticate API requests.
 - **PostgreSQL-specific:** JSONB for audit snapshots, `timestamptz` for all timestamps, `messenger_messages` table managed by Symfony Messenger transport.
 
 ## Migration plan (after approval)
