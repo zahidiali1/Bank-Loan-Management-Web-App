@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 interface AdminTool {
@@ -7,11 +8,12 @@ interface AdminTool {
   icon: string;
   status: string;
   statusClass: string;
+  route?: string;
 }
 
 @Component({
   selector: 'app-admin-home-page',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './admin-home.page.html',
   styleUrl: './admin-home.page.scss',
 })
@@ -38,8 +40,9 @@ export class AdminHomePage {
       description:
         'Review who changed what and when across customers, applications, loans and repayments.',
       icon: 'bi-shield-check',
-      status: 'Phase 9',
-      statusClass: 'text-bg-warning',
+      status: 'Available',
+      statusClass: 'text-bg-success',
+      route: '/audit-log',
     },
   ];
 }

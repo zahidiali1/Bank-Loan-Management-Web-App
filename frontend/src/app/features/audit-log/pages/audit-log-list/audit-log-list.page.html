@@ -1,0 +1,268 @@
+<section class="page-header">
+  <div>
+    <h2 class="page-title">{{ 'Audit log' | t }}</h2>
+    <p class="page-subtitle">
+      {{ 'Review who changed what and when across customers, applications, loans and repayments.' | t }}
+    </p>
+  </div>
+  <button
+    type="button"
+    class="btn btn-outline-secondary refresh-btn"
+    [disabled]="loading()"
+    (click)="load()"
+  >
+    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+    <span>{{ 'Refresh' | t }}</span>
+  </button>
+</section>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form class="row g-2 align-items-end" (ngSubmit)="applyFilters()">
+      <div class="col-12 col-lg-4">
+        <label class="form-label small text-secondary" for="auditSearch">{{ 'Search' | t }}</label>
+        <input
+          id="auditSearch"
+          name="q"
+          type="search"
+          class="form-control"
+          [placeholder]="'Search by actor, action, entity or IP...' | t"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+        />
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-secondary" for="auditAction">{{ 'Action' | t }}</label>
+        <select
+          id="auditAction"
+          name="action"
+          class="form-select"
+          [ngModel]="action()"
+          (ngModelChange)="action.set($event)"
+        >
+          <option value="">{{ 'All' | t }}</option>
+          @for (option of filterOptions().actions; track option) {
+            <option [value]="option">{{ actionLabel(option) | t }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-secondary" for="auditEntity">{{ 'Entity' | t }}</label>
+        <select
+          id="auditEntity"
+          name="entityType"
+          class="form-select"
+          [ngModel]="entityType()"
+          (ngModelChange)="entityType.set($event)"
+        >
+          <option value="">{{ 'All' | t }}</option>
+          @for (option of filterOptions().entityTypes; track option) {
+            <option [value]="option">{{ entityLabel(option) | t }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-secondary" for="auditFrom">{{ 'From date' | t }}</label>
+        <input
+          id="auditFrom"
+          name="from"
+          type="date"
+          class="form-control"
+          [ngModel]="from()"
+          (ngModelChange)="from.set($event)"
+        />
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-secondary" for="auditTo">{{ 'To date' | t }}</label>
+        <input
+          id="auditTo"
+          name="to"
+          type="date"
+          class="form-control"
+          [ngModel]="to()"
+          (ngModelChange)="to.set($event)"
+        />
+      </div>
+      <div class="col-12 d-flex flex-wrap align-items-center gap-2 mt-2">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-funnel me-1" aria-hidden="true"></i>
+          {{ 'Apply filters' | t }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetFilters()">
+          {{ 'Reset filters' | t }}
+        </button>
+        <span class="small text-secondary ms-auto">{{ total() }} {{ 'result(s)' | t }}</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    @if (error()) {
+      <div class="alert alert-danger py-2 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+        <span>{{ error() | t }}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">{{ 'Retry' | t }}</button>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="text-secondary mb-0">{{ 'Loading...' | t }}</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table align-middle audit-table mb-0">
+          <thead>
+            <tr>
+              <th>{{ 'When' | t }}</th>
+              <th>{{ 'Actor' | t }}</th>
+              <th>{{ 'Action' | t }}</th>
+              <th>{{ 'Entity' | t }}</th>
+              <th class="text-end"><span class="visually-hidden">{{ 'Details' | t }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.entry.id) {
+              <tr class="audit-row">
+                <td class="audit-when small text-secondary">{{ row.timestamp }}</td>
+                <td>
+                  <div class="fw-semibold actor-name">{{ row.actorName }}</div>
+                  @if (row.actorRole) {
+                    <div class="small text-secondary">{{ row.actorRole | t }}</div>
+                  }
+                  @if (row.actorEmail) {
+                    <div class="small text-secondary actor-email">{{ row.actorEmail }}</div>
+                  }
+                </td>
+                <td>
+                  <span [class]="'badge rounded-pill action-badge tone-' + row.actionTone">
+                    <i class="bi {{ row.actionIcon }} me-1" aria-hidden="true"></i>
+                    {{ row.actionLabel | t }}
+                  </span>
+                </td>
+                <td>
+                  @if (row.entityLink) {
+                    <a class="fw-semibold" [routerLink]="row.entityLink">{{ row.entityLabel | t }}</a>
+                  } @else {
+                    <span class="fw-semibold">{{ row.entityLabel | t }}</span>
+                  }
+                  @if (row.shortEntityId) {
+                    <span class="entity-id d-block small text-secondary" [title]="row.entry.entityId ?? ''">
+                      {{ row.shortEntityId }}
+                    </span>
+                  }
+                </td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary details-btn"
+                    [attr.aria-expanded]="expandedId() === row.entry.id"
+                    [attr.aria-label]="(expandedId() === row.entry.id ? 'Hide' : 'Details') | t"
+                    (click)="toggle(row.entry.id)"
+                  >
+                    <i
+                      class="bi"
+                      [class.bi-chevron-up]="expandedId() === row.entry.id"
+                      [class.bi-chevron-down]="expandedId() !== row.entry.id"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </td>
+              </tr>
+              @if (expandedId() === row.entry.id) {
+                <tr class="audit-detail-row">
+                  <td colspan="5">
+                    <div class="audit-detail">
+                      @if (row.fields.length > 0) {
+                        <div class="table-responsive">
+                          <table class="table table-sm audit-diff-table">
+                            <thead>
+                              <tr>
+                                <th>{{ 'Field' | t }}</th>
+                                <th>{{ 'Before' | t }}</th>
+                                <th>{{ 'After' | t }}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (field of row.fields; track field.key) {
+                                <tr>
+                                  <th scope="row" class="diff-field">{{ field.label | t }}</th>
+                                  <td
+                                    class="diff-value"
+                                    [class.text-secondary]="field.before === '—'"
+                                    [class.fw-semibold]="field.changed && field.before !== '—'"
+                                  >
+                                    {{ field.before }}
+                                  </td>
+                                  <td
+                                    class="diff-value"
+                                    [class.text-secondary]="field.after === '—'"
+                                    [class.fw-semibold]="field.changed && field.after !== '—'"
+                                  >
+                                    {{ field.after }}
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      } @else {
+                        <p class="small text-secondary mb-2">{{ 'No field values recorded for this action.' | t }}</p>
+                      }
+                      <dl class="audit-meta mb-0">
+                        <div>
+                          <dt>{{ 'IP address' | t }}</dt>
+                          <dd>{{ row.entry.ipAddress || '—' }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'User agent' | t }}</dt>
+                          <dd class="audit-agent">{{ row.entry.userAgent || '—' }}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="5" class="audit-empty text-center py-5 text-secondary">
+                  <i class="bi bi-shield-exclamation fs-2 d-block mb-2" aria-hidden="true"></i>
+                  @if (hasFilters()) {
+                    {{ 'No audit log entries match these filters.' | t }}
+                  } @else {
+                    {{ 'No audit log entries yet.' | t }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (pages() > 1) {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+          <span class="small text-secondary">
+            {{ 'Page' | t }} {{ page() }} / {{ pages() }} &middot; {{ total() }} {{ 'result(s)' | t }}
+          </span>
+          <div class="btn-group btn-group-sm">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="page() <= 1"
+              (click)="goToPage(page() - 1)"
+            >
+              {{ 'Previous' | t }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="page() >= pages()"
+              (click)="goToPage(page() + 1)"
+            >
+              {{ 'Next' | t }}
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

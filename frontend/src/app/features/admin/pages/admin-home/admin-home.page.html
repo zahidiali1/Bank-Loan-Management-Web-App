@@ -26,6 +26,12 @@
           </div>
           <h3 class="admin-tool-title">{{ tool.title | t }}</h3>
           <p class="admin-tool-description">{{ tool.description | t }}</p>
+          @if (tool.route) {
+            <a class="btn btn-sm btn-outline-primary admin-tool-link mt-3 align-self-start" [routerLink]="tool.route">
+              <span>{{ 'Open audit log' | t }}</span>
+              <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </a>
+          }
         </div>
       </article>
     </div>

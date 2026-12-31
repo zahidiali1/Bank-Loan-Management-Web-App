@@ -1,0 +1,195 @@
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.page-subtitle {
+  margin: 0.5rem 0 0;
+  color: #5f7285;
+  max-width: 720px;
+}
+
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.audit-table {
+  font-size: 0.9rem;
+}
+
+.audit-table thead th {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6c7f92;
+  border-bottom-color: #dbe5f0;
+  white-space: nowrap;
+}
+
+.audit-row > td {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  vertical-align: top;
+}
+
+.audit-when {
+  white-space: nowrap;
+}
+
+.actor-name {
+  color: #16324f;
+}
+
+.actor-email {
+  word-break: break-all;
+}
+
+.action-badge {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.action-badge.tone-success {
+  background: #e3f4ef;
+  color: #1a5c52;
+}
+
+.action-badge.tone-danger {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.action-badge.tone-warning {
+  background: #fef3e2;
+  color: #b54708;
+}
+
+.action-badge.tone-info {
+  background: #e6f0fb;
+  color: #1d5fa8;
+}
+
+.action-badge.tone-primary {
+  background: #e8eef8;
+  color: #16324f;
+}
+
+.action-badge.tone-neutral {
+  background: #eef2f7;
+  color: #52667a;
+}
+
+.entity-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+}
+
+.details-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.audit-detail-row > td {
+  padding: 0;
+  background: #f7fafd;
+  border-bottom: 1px solid #dbe5f0;
+}
+
+.audit-detail {
+  padding: 1rem 1.1rem;
+}
+
+.audit-diff-table {
+  margin-bottom: 0.85rem;
+  background: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.audit-diff-table thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6c7f92;
+  background: #eef4fa;
+  white-space: nowrap;
+}
+
+.diff-field {
+  font-weight: 600;
+  color: #16324f;
+  width: 32%;
+  white-space: nowrap;
+}
+
+.diff-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #33485c;
+}
+
+.audit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.audit-meta > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.audit-meta dt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #6c7f92;
+  white-space: nowrap;
+}
+
+.audit-meta dd {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #33485c;
+  overflow-wrap: anywhere;
+}
+
+.audit-empty {
+  font-size: 0.92rem;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+  }
+
+  .audit-meta {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+}

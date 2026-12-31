@@ -8,6 +8,7 @@ use App\Entity\AppUser;
 use App\Repository\AppUserRepository;
 use App\Security\TwoFactor\TwoFactorTokenService;
 use App\Service\Account\UserSerializer;
+use App\Service\Audit\AuditLogger;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
@@ -28,6 +29,7 @@ final class AuthController extends AbstractController
         private readonly TotpAuthenticatorInterface $totpAuthenticator,
         private readonly TwoFactorTokenService $twoFactorTokens,
         private readonly UserSerializer $userSerializer,
+        private readonly AuditLogger $auditLogger,
         private readonly EntityManagerInterface $entityManager,
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(service: 'limiter.login')]
         private readonly RateLimiterFactory $loginLimiter,
@@ -74,6 +76,7 @@ final class AuthController extends AbstractController
 
         $user->setLastLoginAt(new \DateTimeImmutable());
         $this->entityManager->flush();
+        $this->auditLogger->logLogin($user);
 
         return new JsonResponse([
             'token' => $this->jwtManager->create($user),
@@ -118,6 +121,7 @@ final class AuthController extends AbstractController
 
         $user->setLastLoginAt(new \DateTimeImmutable());
         $this->entityManager->flush();
+        $this->auditLogger->logLogin($user);
 
         return new JsonResponse([
             'token' => $this->jwtManager->create($user),

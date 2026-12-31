@@ -70,7 +70,7 @@ export class ShellComponent implements OnDestroy {
     { label: 'Loans', icon: 'bi-bank', route: '/loans/loans', roles: this.allRoles },
     { label: 'Repayments', icon: 'bi-cash-coin', route: '/loans/repayments', roles: [UserRole.LoanOfficer, UserRole.LendingManager, UserRole.Admin] },
     { label: 'Reports', icon: 'bi-bar-chart-line', route: '/reports', roles: this.allRoles, note: 'Phase 10' },
-    { label: 'Audit log', icon: 'bi-shield-check', route: '/audit-log', roles: [UserRole.LendingManager, UserRole.Admin], note: 'Phase 9' },
+    { label: 'Audit log', icon: 'bi-shield-check', route: '/audit-log', roles: [UserRole.LendingManager, UserRole.Admin] },
     { label: 'Settings', icon: 'bi-sliders', route: '/settings', roles: this.allRoles },
     { label: 'Administration', icon: 'bi-gear', route: '/admin', roles: [UserRole.Admin] },
   ];
