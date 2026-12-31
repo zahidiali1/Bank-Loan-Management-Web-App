@@ -86,6 +86,84 @@ class LoanRepository extends ServiceEntityRepository
         return ['items' => $items, 'total' => $total];
     }
 
+    public function countOpen(): int
+    {
+        return (int) $this->createQueryBuilder('l')
+            ->select('COUNT(l.id)')
+            ->where('l.status != :closed')
+            ->setParameter('closed', Loan::STATUS_CLOSED)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Outstanding balances of open loans grouped by currency.
+     *
+     * @return list<array{currency: string, principal: string, interest: string, fees: string}>
+     */
+    public function findOpenBalances(): array
+    {
+        return $this->createQueryBuilder('l')
+            ->select(
+                'l.currency AS currency',
+                'l.outstandingPrincipal AS principal',
+                'l.outstandingInterest AS interest',
+                'l.outstandingFees AS fees',
+            )
+            ->where('l.status != :closed')
+            ->setParameter('closed', Loan::STATUS_CLOSED)
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    /**
+     * @return list<array{disbursedAt: \DateTimeImmutable, principalAmount: string, currency: string}>
+     */
+    public function findDisbursedBetween(\DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        return $this->createQueryBuilder('l')
+            ->select(
+                'l.disbursedAt AS disbursedAt',
+                'l.principalAmount AS principalAmount',
+                'l.currency AS currency',
+            )
+            ->where('l.disbursedAt >= :start AND l.disbursedAt < :end')
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    /**
+     * @return list<array{type: string, total: int|string}>
+     */
+    public function countOpenByOfferType(): array
+    {
+        return $this->createQueryBuilder('l')
+            ->select('o.type AS type', 'COUNT(l.id) AS total')
+            ->join('l.loanOffer', 'o')
+            ->where('l.status != :closed')
+            ->setParameter('closed', Loan::STATUS_CLOSED)
+            ->groupBy('o.type')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    /**
+     * @return list<Loan>
+     */
+    public function findRecentlyDisbursed(int $limit): array
+    {
+        return $this->createQueryBuilder('l')
+            ->addSelect('c', 'db')
+            ->leftJoin('l.customer', 'c')
+            ->leftJoin('l.disbursedBy', 'db')
+            ->orderBy('l.disbursedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
     /**
      * @return list<Loan>
      */

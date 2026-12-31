@@ -86,4 +86,39 @@ class RepaymentRepository extends ServiceEntityRepository
 
         return ['items' => $items, 'total' => $total];
     }
+
+    /**
+     * @return list<array{paymentDate: \DateTimeImmutable, amount: string, currency: string}>
+     */
+    public function findPaidBetween(\DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        return $this->createQueryBuilder('r')
+            ->select(
+                'r.paymentDate AS paymentDate',
+                'r.amount AS amount',
+                'l.currency AS currency',
+            )
+            ->join('r.loan', 'l')
+            ->where('r.paymentDate >= :start AND r.paymentDate < :end')
+            ->setParameter('start', $start->format('Y-m-d'))
+            ->setParameter('end', $end->format('Y-m-d'))
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    /**
+     * @return list<Repayment>
+     */
+    public function findRecentlyRecorded(int $limit): array
+    {
+        return $this->createQueryBuilder('r')
+            ->addSelect('l', 'c', 'rb')
+            ->join('r.loan', 'l')
+            ->leftJoin('l.customer', 'c')
+            ->leftJoin('r.recordedBy', 'rb')
+            ->orderBy('r.createdAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }

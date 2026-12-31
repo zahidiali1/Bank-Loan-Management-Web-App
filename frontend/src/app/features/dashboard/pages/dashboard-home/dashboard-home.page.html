@@ -3,125 +3,205 @@
     <p class="eyebrow">{{ 'Overview' | t }}</p>
     <h2 class="page-title">{{ 'Dashboard' | t }}</h2>
     <p class="page-subtitle">
-      {{ 'Portfolio snapshot for the bank workspace. Charts are wired with sample data; live KPIs and activity follow in Phase 8.' | t }}
+      {{ 'Live portfolio snapshot: KPIs, charts and recent activity update from the latest records.' | t }}
     </p>
   </div>
   <div class="page-header-actions">
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm refresh-btn"
+      (click)="load()"
+      [disabled]="loading()"
+    >
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      {{ (loading() ? 'Updating...' : 'Refresh') | t }}
+    </button>
   </div>
 </section>
 
-<div class="row g-3 mb-4">
-  @for (kpi of kpis; track kpi.label) {
-    <div class="col-12 col-sm-6 col-xl-3">
-      <article class="card kpi-card h-100 border-0 shadow-sm">
-        <div class="card-body">
-          <div class="kpi-top">
-            <span class="kpi-icon tone-{{ kpi.tone }}">
-              <i class="bi {{ kpi.icon }}" aria-hidden="true"></i>
-            </span>
-            <span class="kpi-delta">{{ kpi.delta | t }}</span>
+@if (error()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+    <span>{{ error() | t }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">{{ 'Retry' | t }}</button>
+  </div>
+}
+
+@if (loading() && !data()) {
+  <div class="card border-0 shadow-sm">
+    <div class="card-body d-flex align-items-center gap-2 text-secondary">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      <span>{{ 'Loading dashboard...' | t }}</span>
+    </div>
+  </div>
+}
+
+@if (data(); as overview) {
+  <div class="row g-3 mb-4">
+    @for (kpi of kpiCards(); track kpi.label) {
+      <div class="col-12 col-sm-6 col-xl-3">
+        <article class="card kpi-card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <div class="kpi-top">
+              <span class="kpi-icon tone-{{ kpi.tone }}">
+                <i class="bi {{ kpi.icon }}" aria-hidden="true"></i>
+              </span>
+              <span class="kpi-delta">{{ kpi.delta | t: kpi.deltaParams }}</span>
+            </div>
+            <p class="kpi-label">{{ kpi.label | t }}</p>
+            <p class="kpi-value">{{ kpi.value }}</p>
           </div>
-          <p class="kpi-label">{{ kpi.label | t }}</p>
-          <p class="kpi-value">{{ kpiValue(kpi) }}</p>
+        </article>
+      </div>
+    }
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-8">
+      <article class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="section-heading">
+            <div>
+              <h3 class="section-title">{{ 'Portfolio trends' | t }}</h3>
+              <p class="section-subtitle">{{ 'Disbursements, loan mix, and repayment health at a glance.' | t }}</p>
+            </div>
+            <span class="badge live-badge">
+              <span class="live-dot" aria-hidden="true"></span>
+              {{ 'Live data' | t }}
+            </span>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-block-head">
+              <h4 class="chart-title">{{ 'Monthly disbursements' | t }}</h4>
+              <span class="chart-caption">{{ captionCurrency() }} · {{ overview.charts.year }}</span>
+            </div>
+            @if (hasDisbursements()) {
+              <div class="chart-frame">
+                <canvas
+                  baseChart
+                  type="bar"
+                  [data]="disbursementsChartData()"
+                  [options]="disbursementsChartOptions"
+                  role="img"
+                  [aria-label]="'Monthly disbursements bar chart' | t"
+                ></canvas>
+              </div>
+            } @else {
+              <div class="chart-empty">
+                <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                <p>{{ 'No disbursements recorded this year.' | t }}</p>
+              </div>
+            }
+          </div>
+
+          <div class="row g-4">
+            <div class="col-12 col-lg-6">
+              <div class="chart-block mb-0">
+                <div class="chart-block-head">
+                  <h4 class="chart-title">{{ 'Loan mix' | t }}</h4>
+                  <span class="chart-caption">{{ 'Active loans by product' | t }}</span>
+                </div>
+                @if (hasLoanMix()) {
+                  <div class="chart-frame chart-frame-sm">
+                    <canvas
+                      baseChart
+                      type="doughnut"
+                      [data]="loanMixChartData()"
+                      [options]="loanMixChartOptions"
+                      role="img"
+                      [aria-label]="'Loan mix doughnut chart' | t"
+                    ></canvas>
+                  </div>
+                } @else {
+                  <div class="chart-empty chart-empty-sm">
+                    <i class="bi bi-pie-chart" aria-hidden="true"></i>
+                    <p>{{ 'No active loans yet.' | t }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="chart-block mb-0">
+                <div class="chart-block-head">
+                  <h4 class="chart-title">{{ 'Repayment vs overdue' | t }}</h4>
+                  <span class="chart-caption">{{ captionCurrency() }} · {{ overview.charts.year }}</span>
+                </div>
+                @if (hasRepaymentActivity()) {
+                  <div class="chart-frame chart-frame-sm">
+                    <canvas
+                      baseChart
+                      type="line"
+                      [data]="repaymentChartData()"
+                      [options]="repaymentChartOptions"
+                      role="img"
+                      [aria-label]="'Repayment vs overdue line chart' | t"
+                    ></canvas>
+                  </div>
+                } @else {
+                  <div class="chart-empty chart-empty-sm">
+                    <i class="bi bi-graph-up" aria-hidden="true"></i>
+                    <p>{{ 'No repayments or overdue amounts this year.' | t }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
         </div>
       </article>
     </div>
-  }
-</div>
 
-<div class="row g-3">
-  <div class="col-12 col-xl-8">
-    <article class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="section-heading">
-          <div>
-            <h3 class="section-title">{{ 'Portfolio trends' | t }}</h3>
-            <p class="section-subtitle">{{ 'Disbursements, loan mix, and repayment health at a glance.' | t }}</p>
-          </div>
-          <span class="badge text-bg-light border sample-badge">{{ 'Sample data' | t }}</span>
-        </div>
-
-        <div class="chart-block">
-          <div class="chart-block-head">
-            <h4 class="chart-title">{{ 'Monthly disbursements' | t }}</h4>
-            <span class="chart-caption">{{ captionCurrency() }} · {{ 'current year' | t }}</span>
-          </div>
-          <div class="chart-frame">
-            <canvas
-              baseChart
-              type="bar"
-              [data]="disbursementsChartData"
-              [options]="disbursementsChartOptions"
-              role="img"
-              [aria-label]="'Monthly disbursements bar chart' | t"
-            ></canvas>
-          </div>
-        </div>
-
-        <div class="row g-4">
-          <div class="col-12 col-lg-6">
-            <div class="chart-block mb-0">
-              <div class="chart-block-head">
-                <h4 class="chart-title">{{ 'Loan mix' | t }}</h4>
-                <span class="chart-caption">{{ 'Active loans by product' | t }}</span>
-              </div>
-              <div class="chart-frame chart-frame-sm">
-                <canvas
-                  baseChart
-                  type="doughnut"
-                  [data]="loanMixChartData"
-                  [options]="loanMixChartOptions"
-                  role="img"
-                  [aria-label]="'Loan mix doughnut chart' | t"
-                ></canvas>
-              </div>
+    <div class="col-12 col-xl-4">
+      <article class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="section-heading">
+            <div>
+              <h3 class="section-title">{{ 'Recent activity' | t }}</h3>
+              <p class="section-subtitle">{{ 'Latest applications, disbursements, repayments and overdue installments.' | t }}</p>
             </div>
           </div>
-          <div class="col-12 col-lg-6">
-            <div class="chart-block mb-0">
-              <div class="chart-block-head">
-                <h4 class="chart-title">{{ 'Repayment vs overdue' | t }}</h4>
-                <span class="chart-caption">{{ captionCurrency() }} · {{ 'current year' | t }}</span>
-              </div>
-              <div class="chart-frame chart-frame-sm">
-                <canvas
-                  baseChart
-                  type="line"
-                  [data]="repaymentChartData"
-                  [options]="repaymentChartOptions"
-                  role="img"
-                  [aria-label]="'Repayment vs overdue line chart' | t"
-                ></canvas>
-              </div>
+
+          @if (hasActivity()) {
+            <ul class="activity-list">
+              @for (item of activityItems(); track item.id) {
+                <li class="activity-item">
+                  <span class="activity-icon tone-{{ item.tone }}" aria-hidden="true">
+                    <i class="bi {{ item.icon }}"></i>
+                  </span>
+                  <div class="activity-main">
+                    <p class="activity-title">
+                      @if (item.link) {
+                        <a [routerLink]="item.link">{{ item.title }}</a>
+                      } @else {
+                        {{ item.title }}
+                      }
+                    </p>
+                    <p class="activity-meta">
+                      @if (item.customer) {
+                        <span>{{ item.customer }}</span>
+                        <span class="meta-sep" aria-hidden="true">·</span>
+                      }
+                      <span>{{ item.amount }}</span>
+                    </p>
+                    <p class="activity-time">
+                      {{ item.time }}
+                      @if (item.actorRole) {
+                        <span class="meta-sep" aria-hidden="true">·</span>
+                        <span>{{ item.actorRole }}</span>
+                      }
+                    </p>
+                  </div>
+                  <span class="badge {{ item.badgeClass }}">{{ item.status | t }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="activity-empty">
+              <i class="bi bi-inbox" aria-hidden="true"></i>
+              <p>{{ 'No recent activity yet.' | t }}</p>
             </div>
-          </div>
-        </div>
-      </div>
-    </article>
-  </div>
-
-  <div class="col-12 col-xl-4">
-    <article class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="section-heading">
-          <div>
-            <h3 class="section-title">{{ 'Recent activity' | t }}</h3>
-            <p class="section-subtitle">{{ 'Audit-backed feed coming in Phase 8/9.' | t }}</p>
-          </div>
-        </div>
-
-        <ul class="activity-list">
-          @for (item of recentActivity; track item.title) {
-            <li class="activity-item">
-              <div class="activity-main">
-                <p class="activity-title">{{ item.title | t }}</p>
-                <p class="activity-meta">{{ item.meta | t }}</p>
-              </div>
-              <span class="badge {{ item.badgeClass }}">{{ item.status | t }}</span>
-            </li>
           }
-        </ul>
-      </div>
-    </article>
+        </div>
+      </article>
+    </div>
   </div>
-</div>
+}

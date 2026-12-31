@@ -95,4 +95,36 @@ class LoanApplicationRepository extends ServiceEntityRepository
 
         return ['items' => $items, 'total' => $total];
     }
+
+    /**
+     * @return list<LoanApplication>
+     */
+    public function findRecentlySubmitted(int $limit): array
+    {
+        return $this->createQueryBuilder('a')
+            ->addSelect('c', 'sb')
+            ->leftJoin('a.customer', 'c')
+            ->leftJoin('a.submittedBy', 'sb')
+            ->where('a.submittedAt IS NOT NULL')
+            ->orderBy('a.submittedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return list<LoanApplication>
+     */
+    public function findRecentlyDecided(int $limit): array
+    {
+        return $this->createQueryBuilder('a')
+            ->addSelect('c', 'db')
+            ->leftJoin('a.customer', 'c')
+            ->leftJoin('a.decidedBy', 'db')
+            ->where('a.decidedAt IS NOT NULL AND a.decidedBy IS NOT NULL')
+            ->orderBy('a.decidedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }
