@@ -38,6 +38,7 @@ final class TwoFactorService
         private readonly PasswordHasherFactoryInterface $passwordHashers,
         private readonly MailerInterface $mailer,
         private readonly Environment $twig,
+        private readonly TwoFactorCodeFileWriter $codeFiles,
         private readonly LoggerInterface $logger,
         private readonly ClockInterface $clock,
         #[Autowire('%env(MAILER_FROM_ADDRESS)%')]
@@ -219,7 +220,39 @@ final class TwoFactorService
             ->text($this->twig->render('email/two_factor_code.txt.twig', $variables))
             ->html($this->twig->render('email/two_factor_code.html.twig', $variables));
 
-        $this->mailer->send($email);
+        $expiresInMinutes = intdiv(self::CODE_TTL_SECONDS, 60);
+
+        try {
+            $this->mailer->send($email);
+        } catch (\Throwable $exception) {
+            if ($this->codeFiles->isEnabled()
+                && null !== $this->codeFiles->write(
+                    $user->getEmail(),
+                    $content['subject'],
+                    $code,
+                    false,
+                    $expiresInMinutes,
+                )
+            ) {
+                $this->logger->warning('Two-factor verification email delivery failed; code captured to a local file.', [
+                    'userId' => (string) $user->getId(),
+                    'purpose' => $purpose,
+                    'exception' => $exception,
+                ]);
+
+                return;
+            }
+
+            throw $exception;
+        }
+
+        $this->codeFiles->write(
+            $user->getEmail(),
+            $content['subject'],
+            $code,
+            $this->codeFiles->usesSmtp(),
+            $expiresInMinutes,
+        );
     }
 
     private function findActiveChallenge(

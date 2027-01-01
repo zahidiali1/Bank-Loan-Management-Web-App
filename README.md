@@ -157,6 +157,7 @@ Each user can turn email two-factor authentication on or off from **Settings →
 - Resend requests are rate-limited with a 60-second cooldown; requesting a new code invalidates older codes for the same action.
 - The pending login token returned between password and code verification is an opaque HMAC-signed token with a separate key derivation; it is not a JWT and cannot be used as an API access token.
 - Production deployments must set a unique `APP_SECRET`, serve the app over HTTPS, and use TLS for `MAILER_DSN`. Development uses MailHog at http://localhost:8025.
+- In development only, every code is also written as a plain-text file in `2fa-email-codes/` at the repository root (ignored by Git), named `YYYY-MM-DD_HH-MM-SS_<email>.txt`. The file records the recipient, subject, whether SMTP delivery succeeded, the code and its expiry. If local SMTP delivery fails in development, the code remains usable and can be read from this folder; this file capture is disabled outside the `dev` environment.
 
 ## Data sources
 

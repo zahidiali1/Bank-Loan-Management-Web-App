@@ -17,3 +17,6 @@ Thumbs.db
 
 # Docker overrides
 docker-compose.override.yml
+
+# Local dev 2FA email capture
+/2fa-email-codes/
