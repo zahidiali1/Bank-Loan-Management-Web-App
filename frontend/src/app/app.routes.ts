@@ -157,6 +157,14 @@ export const routes: Routes = [
         title: 'Repayments',
       },
       {
+        path: 'reports',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.LoanOfficer, UserRole.CreditAnalyst, UserRole.LendingManager, UserRole.Admin] },
+        loadComponent: () =>
+          import('./features/reports/pages/reports-home/reports-home.page').then((m) => m.ReportsHomePage),
+        title: 'Reports',
+      },
+      {
         path: 'audit-log',
         canActivate: [roleGuard],
         data: { roles: [UserRole.LendingManager, UserRole.Admin] },

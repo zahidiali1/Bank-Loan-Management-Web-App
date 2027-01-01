@@ -1,0 +1,435 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">{{ 'Overview' | t }}</p>
+    <h2 class="page-title">{{ 'Reports' | t }}</h2>
+    <p class="page-subtitle">
+      {{ 'Export operational data as CSV or PDF files and import customers from CSV.' | t }}
+    </p>
+  </div>
+  <div class="page-header-actions">
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm refresh-btn"
+      (click)="loadOverview()"
+      [disabled]="overviewLoading()"
+    >
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      {{ (overviewLoading() ? 'Updating...' : 'Refresh') | t }}
+    </button>
+  </div>
+</section>
+
+@if (overviewError()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+    <span>{{ overviewError() | t }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadOverview()">{{ 'Retry' | t }}</button>
+  </div>
+}
+
+@if (overviewLoading() && !overview()) {
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex align-items-center gap-2 text-secondary">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      <span>{{ 'Loading...' | t }}</span>
+    </div>
+  </div>
+}
+
+@if (overview(); as data) {
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card kpi-card h-100 border-0 shadow-sm">
+        <div class="card-body">
+          <div class="kpi-top">
+            <span class="kpi-icon tone-primary">
+              <i class="bi bi-people" aria-hidden="true"></i>
+            </span>
+            <span class="kpi-delta">
+              {{ '{count} archived' | t: { count: formatNumber(data.customers.archived) } }}
+            </span>
+          </div>
+          <p class="kpi-label">{{ 'Total customers' | t }}</p>
+          <p class="kpi-value">{{ formatNumber(data.customers.total) }}</p>
+          <p class="kpi-meta mb-0">
+            {{ '{count} active' | t: { count: formatNumber(data.customers.active) } }}
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card kpi-card h-100 border-0 shadow-sm">
+        <div class="card-body">
+          <div class="kpi-top">
+            <span class="kpi-icon tone-success">
+              <i class="bi bi-bank" aria-hidden="true"></i>
+            </span>
+            <span class="kpi-delta">
+              {{ '{count} overdue' | t: { count: formatNumber(data.loans.overdue) } }}
+            </span>
+          </div>
+          <p class="kpi-label">{{ 'Total loans' | t }}</p>
+          <p class="kpi-value">{{ formatNumber(data.loans.total) }}</p>
+          <p class="kpi-meta mb-0">
+            {{ '{count} active' | t: { count: formatNumber(data.loans.active) } }}
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card kpi-card h-100 border-0 shadow-sm">
+        <div class="card-body">
+          <div class="kpi-top">
+            <span class="kpi-icon tone-info">
+              <i class="bi bi-cash-coin" aria-hidden="true"></i>
+            </span>
+          </div>
+          <p class="kpi-label">{{ 'Total repayments' | t }}</p>
+          <p class="kpi-value">{{ formatNumber(data.repayments.total) }}</p>
+          <p class="kpi-meta mb-0">{{ 'Recorded payments' | t }}</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="card kpi-card h-100 border-0 shadow-sm">
+        <div class="card-body">
+          <div class="kpi-top">
+            <span class="kpi-icon tone-warning">
+              <i class="bi bi-wallet2" aria-hidden="true"></i>
+            </span>
+          </div>
+          <p class="kpi-label">{{ 'Outstanding balance' | t }}</p>
+          <p class="kpi-value">{{ data.kpis.outstandingBalance | money: data.currency }}</p>
+          <p class="kpi-meta mb-0">
+            {{ 'Overdue amount' | t }}: {{ data.kpis.overdueAmount | money: data.currency }}
+          </p>
+        </div>
+      </article>
+    </div>
+  </div>
+}
+
+<section class="reports-section" aria-labelledby="exportReportsHeading">
+  <div class="section-heading">
+    <div>
+      <h3 id="exportReportsHeading" class="section-title">{{ 'Export reports' | t }}</h3>
+      <p class="section-subtitle">
+        {{ 'Download customer, loan or repayment data with optional filters.' | t }}
+      </p>
+    </div>
+  </div>
+
+  @if (exportError()) {
+    <div class="alert alert-danger py-2" role="alert">{{ exportError() | t }}</div>
+  }
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-4">
+      <article class="card report-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="report-card-head">
+            <span class="report-icon tone-primary">
+              <i class="bi bi-people" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h4 class="report-title">{{ 'Customers report' | t }}</h4>
+              <p class="report-description">
+                {{ 'Customer profiles, contact details, income and status.' | t }}
+              </p>
+            </div>
+          </div>
+
+          <div class="report-filter mt-auto">
+            <label class="form-label small text-secondary" for="reportCustomerStatus">
+              {{ 'Status' | t }}
+            </label>
+            <select
+              id="reportCustomerStatus"
+              class="form-select form-select-sm"
+              [ngModel]="customerStatus()"
+              (ngModelChange)="customerStatus.set($event)"
+            >
+              <option value="">{{ 'All statuses' | t }}</option>
+              <option value="ACTIVE">{{ 'Active' | t }}</option>
+              <option value="ARCHIVED">{{ 'Archived' | t }}</option>
+            </select>
+          </div>
+
+          <div class="report-actions">
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm report-export-btn"
+              [disabled]="exporting() !== null"
+              (click)="exportReport('customers', 'csv')"
+            >
+              @if (exporting() === 'customers:csv') {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+              }
+              <span>{{ 'Export CSV' | t }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-danger btn-sm report-export-btn"
+              [disabled]="exporting() !== null"
+              (click)="exportReport('customers', 'pdf')"
+            >
+              @if (exporting() === 'customers:pdf') {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+              }
+              <span>{{ 'Export PDF' | t }}</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="col-12 col-xl-4">
+      <article class="card report-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="report-card-head">
+            <span class="report-icon tone-success">
+              <i class="bi bi-bank" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h4 class="report-title">{{ 'Loans report' | t }}</h4>
+              <p class="report-description">
+                {{ 'Disbursed loans, schedules, balances and loan status.' | t }}
+              </p>
+            </div>
+          </div>
+
+          <div class="report-filter mt-auto">
+            <label class="form-label small text-secondary" for="reportLoanStatus">
+              {{ 'Status' | t }}
+            </label>
+            <select
+              id="reportLoanStatus"
+              class="form-select form-select-sm"
+              [ngModel]="loanStatus()"
+              (ngModelChange)="loanStatus.set($event)"
+            >
+              <option value="">{{ 'All statuses' | t }}</option>
+              @for (status of loanStatuses; track status) {
+                <option [value]="status">{{ loanStatusLabels[status] | t }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="report-actions">
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm report-export-btn"
+              [disabled]="exporting() !== null"
+              (click)="exportReport('loans', 'csv')"
+            >
+              @if (exporting() === 'loans:csv') {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+              }
+              <span>{{ 'Export CSV' | t }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-danger btn-sm report-export-btn"
+              [disabled]="exporting() !== null"
+              (click)="exportReport('loans', 'pdf')"
+            >
+              @if (exporting() === 'loans:pdf') {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+              }
+              <span>{{ 'Export PDF' | t }}</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="col-12 col-xl-4">
+      <article class="card report-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="report-card-head">
+            <span class="report-icon tone-info">
+              <i class="bi bi-cash-coin" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h4 class="report-title">{{ 'Repayments report' | t }}</h4>
+              <p class="report-description">
+                {{ 'Received payments, allocations, methods and references.' | t }}
+              </p>
+            </div>
+          </div>
+
+          <div class="report-filter mt-auto">
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small text-secondary" for="reportRepaymentsFrom">
+                  {{ 'From date' | t }}
+                </label>
+                <input
+                  id="reportRepaymentsFrom"
+                  type="date"
+                  class="form-control form-control-sm"
+                  [ngModel]="repaymentFrom()"
+                  (ngModelChange)="repaymentFrom.set($event)"
+                />
+              </div>
+              <div class="col-6">
+                <label class="form-label small text-secondary" for="reportRepaymentsTo">
+                  {{ 'To date' | t }}
+                </label>
+                <input
+                  id="reportRepaymentsTo"
+                  type="date"
+                  class="form-control form-control-sm"
+                  [ngModel]="repaymentTo()"
+                  (ngModelChange)="repaymentTo.set($event)"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="report-actions">
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm report-export-btn"
+              [disabled]="exporting() !== null"
+              (click)="exportReport('repayments', 'csv')"
+            >
+              @if (exporting() === 'repayments:csv') {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+              }
+              <span>{{ 'Export CSV' | t }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-danger btn-sm report-export-btn"
+              [disabled]="exporting() !== null"
+              (click)="exportReport('repayments', 'pdf')"
+            >
+              @if (exporting() === 'repayments:pdf') {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+              }
+              <span>{{ 'Export PDF' | t }}</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+@if (canImport()) {
+  <section class="reports-section" aria-labelledby="importCustomersHeading">
+    <article class="card border-0 shadow-sm import-card">
+      <div class="card-body">
+        <div class="section-heading import-heading">
+          <div>
+            <h3 id="importCustomersHeading" class="section-title">{{ 'Import customers' | t }}</h3>
+            <p class="section-subtitle">
+              {{ 'Upload a CSV file to create customers in bulk. Download the template to see the expected columns and formats.' | t }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm import-action-btn"
+            [disabled]="templateBusy() || importBusy()"
+            (click)="downloadTemplate()"
+          >
+            @if (templateBusy()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            } @else {
+              <i class="bi bi-download" aria-hidden="true"></i>
+            }
+            <span>{{ 'Download CSV template' | t }}</span>
+          </button>
+        </div>
+
+        <div class="import-form">
+          <div class="import-file-field">
+            <label class="form-label small text-secondary" for="customerCsvFile">
+              {{ 'Customer CSV file' | t }}
+            </label>
+            <input
+              #fileInput
+              id="customerCsvFile"
+              type="file"
+              class="form-control"
+              accept=".csv,text/csv"
+              [disabled]="importBusy()"
+              (change)="onFileSelected($event)"
+            />
+            <p class="form-text mb-0">
+              {{
+                'Required columns: firstName, lastName, dateOfBirth, nationalId, addressLine1, city, country, employmentStatus and monthlyIncome. Dates use YYYY-MM-DD; amounts use up to 2 decimals.'
+                  | t
+              }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm import-submit-btn"
+            [disabled]="selectedFile() === null || importBusy() || templateBusy()"
+            (click)="importCustomers()"
+          >
+            @if (importBusy()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              <span>{{ 'Importing…' | t }}</span>
+            } @else {
+              <i class="bi bi-upload" aria-hidden="true"></i>
+              <span>{{ 'Import customers' | t }}</span>
+            }
+          </button>
+        </div>
+
+        @if (selectedFile(); as file) {
+          <p class="small text-secondary selected-file mb-0">
+            {{ 'Selected file: {name}' | t: { name: file.name } }}
+          </p>
+        }
+
+        @if (importSuccessCount() !== null) {
+          <div class="alert alert-success py-2 mt-3 mb-0 d-flex align-items-center gap-2" role="status">
+            <i class="bi bi-check-circle" aria-hidden="true"></i>
+            <span>{{ '{count} customer(s) imported.' | t: { count: importSuccessCount() ?? 0 } }}</span>
+          </div>
+        }
+
+        @if (importError()) {
+          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ importError() | t }}</div>
+        }
+
+        @if (importErrors().length > 0) {
+          <div class="alert alert-danger mt-3 mb-0" role="alert">
+            <p class="import-error-title mb-2">
+              <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+              {{ 'The file could not be imported. Fix the errors below and try again.' | t }}
+            </p>
+            <ul class="import-error-list mb-0">
+              @for (error of importErrors(); track $index) {
+                <li>
+                  @if (error.row > 0) {
+                    <span class="fw-semibold">{{ 'Row {row}:' | t: { row: error.row } }}</span>
+                  }
+                  {{ error.message | t }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </article>
+  </section>
+}

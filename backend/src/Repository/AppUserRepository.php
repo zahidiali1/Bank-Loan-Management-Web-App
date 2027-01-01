@@ -46,6 +46,56 @@ class AppUserRepository extends ServiceEntityRepository implements PasswordUpgra
     }
 
     /**
+     * @return array{items: list<AppUser>, total: int}
+     */
+    public function searchForAdmin(?string $q, ?string $role, ?string $status, int $page, int $limit): array
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->orderBy('u.createdAt', 'DESC')
+            ->addOrderBy('u.email', 'ASC');
+
+        if ($q !== null && trim($q) !== '') {
+            $term = '%'.mb_strtolower(trim($q)).'%';
+            $qb->andWhere('LOWER(u.firstName) LIKE :q OR LOWER(u.lastName) LIKE :q OR LOWER(u.email) LIKE :q OR LOWER(u.phone) LIKE :q')
+                ->setParameter('q', $term);
+        }
+        if ($role !== null && trim($role) !== '') {
+            $qb->andWhere('u.role = :role')->setParameter('role', $role);
+        }
+        if ($status !== null) {
+            $qb->andWhere('u.isActive = :active')->setParameter('active', $status === 'active');
+        }
+
+        $countQb = clone $qb;
+        $countQb->resetDQLPart('orderBy');
+        $total = (int) $countQb->select('COUNT(u.id)')->getQuery()->getSingleScalarResult();
+
+        /** @var list<AppUser> $items */
+        $items = $qb
+            ->setFirstResult(($page - 1) * $limit)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return ['items' => $items, 'total' => $total];
+    }
+
+    public function countActiveAdmins(?AppUser $exclude = null): int
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->where('u.isActive = true')
+            ->andWhere('u.role = :role')
+            ->setParameter('role', AppUser::ROLE_ADMIN);
+
+        if ($exclude !== null) {
+            $qb->andWhere('u.id != :exclude')->setParameter('exclude', $exclude->getId(), 'uuid');
+        }
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    /**
      * @param list<string> $roles
      * @return list<AppUser>
      */

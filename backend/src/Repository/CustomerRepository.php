@@ -56,4 +56,40 @@ class CustomerRepository extends ServiceEntityRepository
 
         return ['items' => $items, 'total' => $total];
     }
+
+    /**
+     * @return list<Customer>
+     */
+    public function findForReport(?string $status = null): array
+    {
+        $qb = $this->createQueryBuilder('c')
+            ->orderBy('c.createdAt', 'DESC');
+        if ($status !== null && '' !== $status) {
+            $qb->andWhere('c.status = :status')->setParameter('status', $status);
+        }
+
+        /** @var list<Customer> $customers */
+        $customers = $qb->getQuery()->getResult();
+
+        return $customers;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function countByStatus(): array
+    {
+        $rows = $this->createQueryBuilder('c')
+            ->select('c.status AS status', 'COUNT(c.id) AS total')
+            ->groupBy('c.status')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(string) $row['status']] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
 }

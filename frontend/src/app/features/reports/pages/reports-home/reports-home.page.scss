@@ -1,0 +1,273 @@
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-header-actions {
+  flex-shrink: 0;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6c7f92;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.page-subtitle {
+  margin: 0.5rem 0 0;
+  color: #5f7285;
+  max-width: 720px;
+}
+
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kpi-card {
+  border-radius: 18px;
+}
+
+.kpi-card:hover {
+  border-color: #c9d9e8 !important;
+  box-shadow: 0 0.75rem 1.5rem rgba(22, 50, 79, 0.1) !important;
+}
+
+.kpi-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 1.15rem;
+  transition: opacity var(--app-motion-base) ease;
+}
+
+.kpi-card:hover .kpi-icon {
+  opacity: 0.78;
+}
+
+.kpi-icon.tone-primary,
+.report-icon.tone-primary {
+  color: #1d4e89;
+  background: #e7eff8;
+}
+
+.kpi-icon.tone-success,
+.report-icon.tone-success {
+  color: #1f7a5a;
+  background: #e6f4ef;
+}
+
+.kpi-icon.tone-info,
+.report-icon.tone-info {
+  color: #1a6f8a;
+  background: #e5f3f8;
+}
+
+.kpi-icon.tone-warning {
+  color: #b86a00;
+  background: #fbf1df;
+}
+
+.kpi-delta {
+  font-size: 0.75rem;
+  color: #6c7f92;
+  text-align: end;
+}
+
+.kpi-label {
+  margin: 0;
+  color: #5f7285;
+  font-size: 0.88rem;
+}
+
+.kpi-value {
+  margin: 0.35rem 0 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #16324f;
+  line-height: 1.2;
+}
+
+.kpi-meta {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  color: #6c7f92;
+}
+
+.reports-section {
+  margin-bottom: 1.75rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.section-subtitle {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  color: #6c7f92;
+  max-width: 760px;
+}
+
+.report-card {
+  border-radius: 18px;
+}
+
+.report-card:hover {
+  border-color: #c9d9e8 !important;
+  box-shadow: 0 0.75rem 1.5rem rgba(22, 50, 79, 0.1) !important;
+}
+
+.report-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.report-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  font-size: 1.1rem;
+  transition: opacity var(--app-motion-base) ease;
+}
+
+.report-card:hover .report-icon {
+  opacity: 0.78;
+}
+
+.report-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.report-description {
+  margin: 0.3rem 0 0;
+  font-size: 0.83rem;
+  color: #6c7f92;
+}
+
+.report-filter {
+  margin-bottom: 0.9rem;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.report-export-btn,
+.import-action-btn,
+.import-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.import-card {
+  border-radius: 18px;
+}
+
+.import-heading {
+  margin-bottom: 1.25rem;
+}
+
+.import-action-btn {
+  flex-shrink: 0;
+}
+
+.import-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.import-file-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.import-submit-btn {
+  flex-shrink: 0;
+  margin-top: 1.65rem;
+}
+
+.selected-file {
+  margin-top: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.import-error-title {
+  font-weight: 600;
+}
+
+.import-error-list {
+  padding-inline-start: 1.25rem;
+  font-size: 0.86rem;
+}
+
+.import-error-list li + li {
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .page-header,
+  .section-heading,
+  .import-heading {
+    flex-direction: column;
+  }
+
+  .import-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .import-submit-btn {
+    margin-top: 0;
+  }
+}

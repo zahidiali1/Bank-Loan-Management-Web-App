@@ -121,4 +121,31 @@ class RepaymentRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * @return list<Repayment>
+     */
+    public function findForReport(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null): array
+    {
+        $qb = $this->createQueryBuilder('r')
+            ->addSelect('l', 'c', 'rb')
+            ->leftJoin('r.loan', 'l')
+            ->leftJoin('l.customer', 'c')
+            ->leftJoin('r.recordedBy', 'rb')
+            ->orderBy('r.paymentDate', 'DESC')
+            ->addOrderBy('r.createdAt', 'DESC')
+            ->addOrderBy('r.reference', 'DESC');
+
+        if ($from instanceof \DateTimeImmutable) {
+            $qb->andWhere('r.paymentDate >= :from')->setParameter('from', $from->format('Y-m-d'));
+        }
+        if ($to instanceof \DateTimeImmutable) {
+            $qb->andWhere('r.paymentDate <= :to')->setParameter('to', $to->format('Y-m-d'));
+        }
+
+        /** @var list<Repayment> $repayments */
+        $repayments = $qb->getQuery()->getResult();
+
+        return $repayments;
+    }
 }

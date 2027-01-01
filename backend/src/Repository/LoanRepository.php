@@ -182,4 +182,46 @@ class LoanRepository extends ServiceEntityRepository
 
         return $loans;
     }
+
+    /**
+     * @return list<Loan>
+     */
+    public function findForReport(?string $status = null): array
+    {
+        $qb = $this->createQueryBuilder('l')
+            ->addSelect('c', 'o', 'a', 'db')
+            ->leftJoin('l.customer', 'c')
+            ->leftJoin('l.loanOffer', 'o')
+            ->leftJoin('l.application', 'a')
+            ->leftJoin('l.disbursedBy', 'db')
+            ->orderBy('l.disbursedAt', 'DESC')
+            ->addOrderBy('l.reference', 'DESC');
+        if ($status !== null && '' !== $status) {
+            $qb->andWhere('l.status = :status')->setParameter('status', $status);
+        }
+
+        /** @var list<Loan> $loans */
+        $loans = $qb->getQuery()->getResult();
+
+        return $loans;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function countByStatus(): array
+    {
+        $rows = $this->createQueryBuilder('l')
+            ->select('l.status AS status', 'COUNT(l.id) AS total')
+            ->groupBy('l.status')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(string) $row['status']] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
 }

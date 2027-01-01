@@ -51,4 +51,30 @@ class LoanOfferRepository extends ServiceEntityRepository
 
         return ['items' => $items, 'total' => $total];
     }
+
+    /**
+     * @return list<LoanOffer>
+     */
+    public function findForExport(?string $q, ?string $type, ?bool $active): array
+    {
+        $qb = $this->createQueryBuilder('o')
+            ->orderBy('o.name', 'ASC')
+            ->addOrderBy('o.createdAt', 'ASC');
+
+        if ($q !== null && trim($q) !== '') {
+            $term = '%'.mb_strtolower(trim($q)).'%';
+            $qb->andWhere('LOWER(o.name) LIKE :q OR LOWER(o.slug) LIKE :q')->setParameter('q', $term);
+        }
+        if ($type !== null && trim($type) !== '') {
+            $qb->andWhere('o.type = :type')->setParameter('type', $type);
+        }
+        if ($active !== null) {
+            $qb->andWhere('o.isActive = :active')->setParameter('active', $active);
+        }
+
+        /** @var list<LoanOffer> $offers */
+        $offers = $qb->getQuery()->getResult();
+
+        return $offers;
+    }
 }
