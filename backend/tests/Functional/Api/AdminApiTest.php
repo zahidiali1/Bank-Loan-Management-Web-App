@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Entity\AppUser;
-use App\Entity\LoanOffer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -43,7 +42,7 @@ final class AdminApiTest extends WebTestCase
         $this->client->request('GET', '/api/admin/users');
         self::assertResponseStatusCodeSame(403);
 
-        $this->client->request('GET', '/api/admin/loan-offers/export');
+        $this->client->request('GET', '/api/admin/database/tables');
         self::assertResponseStatusCodeSame(403);
 
         $this->createUser('officer@bank.local', AppUser::ROLE_LOAN_OFFICER);
@@ -82,14 +81,22 @@ final class AdminApiTest extends WebTestCase
             $this->client->request('POST', '/api/admin/users/'.$officerId.'/deactivate', server: $headers);
             self::assertResponseStatusCodeSame(403, 'Deactivate allowed for '.$email);
 
-            $this->client->request('GET', '/api/admin/loan-offers/export', server: $headers);
-            self::assertResponseStatusCodeSame(403, 'Export allowed for '.$email);
+            $this->client->request('GET', '/api/admin/database/tables', server: $headers);
+            self::assertResponseStatusCodeSame(403, 'Database browser allowed for '.$email);
+
+            $this->client->request(
+                'POST',
+                '/api/admin/database/sql',
+                server: $headers + ['CONTENT_TYPE' => 'application/json'],
+                content: (string) json_encode(['sql' => 'SELECT 1']),
+            );
+            self::assertResponseStatusCodeSame(403, 'SQL console allowed for '.$email);
         }
 
         $adminToken = $this->login('admin@bank.local');
         $this->client->request('GET', '/api/admin/users', server: $this->authHeaders($adminToken));
         self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/api/admin/loan-offers/export', server: $this->authHeaders($adminToken));
+        $this->client->request('GET', '/api/admin/database/tables', server: $this->authHeaders($adminToken));
         self::assertResponseIsSuccessful();
     }
 
@@ -351,96 +358,62 @@ final class AdminApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testAdminLoanOffersExportCsv(): void
+    public function testAdminCanReassignOtherAdminRolesAndPasswordChangesStayRedacted(): void
     {
         $this->createUser('admin@bank.local', AppUser::ROLE_ADMIN);
-        $this->createUser('officer@bank.local', AppUser::ROLE_LOAN_OFFICER);
-        $this->createOffer('Alpha Personal', 'alpha-personal', LoanOffer::TYPE_PERSONAL, true);
-        $this->createOffer('=1+1 Beta', 'beta-formula', LoanOffer::TYPE_HOME, false);
-        $this->createOffer('Gamma Auto', 'gamma-auto', LoanOffer::TYPE_AUTO, true);
+        $this->createUser('manager@bank.local', AppUser::ROLE_LENDING_MANAGER, 'Mara', 'Manager');
 
         $adminToken = $this->login('admin@bank.local');
-        $this->client->request('GET', '/api/admin/loan-offers/export', server: $this->authHeaders($adminToken));
+        $headers = $this->authHeaders($adminToken);
+        $managerId = (string) $this->user('manager@bank.local')->getId();
+
+        // Promote the manager to admin.
+        $this->json('PATCH', '/api/admin/users/'.$managerId, [
+            'role' => AppUser::ROLE_ADMIN,
+        ], $adminToken);
         self::assertResponseIsSuccessful();
+        self::assertSame(AppUser::ROLE_ADMIN, $this->decode()['user']['role']);
+        $this->em->clear();
+        self::assertSame(AppUser::ROLE_ADMIN, $this->user('manager@bank.local')->getRole());
 
-        $response = $this->client->getResponse();
-        self::assertStringStartsWith('text/csv', (string) $response->headers->get('Content-Type'));
-        self::assertMatchesRegularExpression(
-            '/^attachment; filename="loan-offers-export-\d{4}-\d{2}-\d{2}-\d{6}\.csv"$/',
-            (string) $response->headers->get('Content-Disposition'),
+        // Demote the same account back to manager (the acting admin remains active).
+        $this->json('PATCH', '/api/admin/users/'.$managerId, [
+            'role' => AppUser::ROLE_LENDING_MANAGER,
+        ], $adminToken);
+        self::assertResponseIsSuccessful();
+        self::assertSame(AppUser::ROLE_LENDING_MANAGER, $this->decode()['user']['role']);
+
+        // An admin can reset another user's password; the audit row must not leak it.
+        $this->json('PATCH', '/api/admin/users/'.$managerId, [
+            'password' => 'RotatedPass789!',
+        ], $adminToken);
+        self::assertResponseIsSuccessful();
+        $this->login('manager@bank.local', 'RotatedPass789!');
+
+        $this->client->request(
+            'GET',
+            '/api/audit-logs?entityType=AppUser&action=UPDATE&limit=100',
+            server: $headers,
         );
-        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        self::assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
-        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
-
-        $rows = $this->parseCsv((string) $response->getContent());
-        self::assertSame(
-            [
-                'id', 'name', 'slug', 'type', 'currency', 'annualInterestRate', 'minAmount', 'maxAmount',
-                'minTermMonths', 'maxTermMonths', 'processingFeeRate', 'processingFeeFixed', 'minMonthlyIncome',
-                'maxDebtToIncomeRatio', 'minCreditScore', 'minAge', 'employmentRequired', 'collateralRequired',
-                'isActive', 'createdAt', 'updatedAt',
-            ],
-            $rows[0],
-        );
-        self::assertCount(4, $rows);
-
-        $bySlug = [];
-        foreach (array_slice($rows, 1) as $row) {
-            $bySlug[$row[2]] = $row;
+        self::assertResponseIsSuccessful();
+        $entries = $this->decode()['items'];
+        $passwordAudit = null;
+        foreach ($entries as $entry) {
+            if ($entry['entityId'] === $managerId && isset($entry['newValues']['passwordHash'])) {
+                $passwordAudit = $entry;
+                break;
+            }
         }
-        self::assertArrayHasKey('alpha-personal', $bySlug);
-        self::assertArrayHasKey('beta-formula', $bySlug);
-        self::assertArrayHasKey('gamma-auto', $bySlug);
+        self::assertIsArray($passwordAudit, 'Password update audit row was not recorded.');
+        self::assertSame('[REDACTED]', $passwordAudit['newValues']['passwordHash']);
+        self::assertStringNotContainsString('RotatedPass789!', (string) json_encode($passwordAudit));
 
-        $alpha = $bySlug['alpha-personal'];
-        self::assertSame('Alpha Personal', $alpha[1]);
-        self::assertSame('PERSONAL', $alpha[3]);
-        self::assertSame('MAD', $alpha[4]);
-        self::assertSame('7.50', $alpha[5]);
-        self::assertSame('5000.00', $alpha[6]);
-        self::assertSame('200000.00', $alpha[7]);
-        self::assertSame('6', $alpha[8]);
-        self::assertSame('60', $alpha[9]);
-        self::assertSame('1.00', $alpha[10]);
-        self::assertSame('0.00', $alpha[11]);
-        self::assertSame('4000.00', $alpha[12]);
-        self::assertSame('40.00', $alpha[13]);
-        self::assertSame('600', $alpha[14]);
-        self::assertSame('21', $alpha[15]);
-        self::assertSame('yes', $alpha[16]);
-        self::assertSame('no', $alpha[17]);
-        self::assertSame('yes', $alpha[18]);
-
-        // Spreadsheet formula text in a name is neutralised.
-        self::assertSame("'=1+1 Beta", $bySlug['beta-formula'][1]);
-        self::assertSame('no', $bySlug['beta-formula'][18]);
-        self::assertSame('AUTO', $bySlug['gamma-auto'][3]);
-
-        // Filters.
-        $this->client->request('GET', '/api/admin/loan-offers/export?type=HOME', server: $this->authHeaders($adminToken));
-        self::assertResponseIsSuccessful();
-        $filtered = $this->parseCsv((string) $this->client->getResponse()->getContent());
-        self::assertCount(2, $filtered);
-        self::assertSame('beta-formula', $filtered[1][2]);
-
-        $this->client->request('GET', '/api/admin/loan-offers/export?active=false', server: $this->authHeaders($adminToken));
-        self::assertResponseIsSuccessful();
-        self::assertCount(2, $this->parseCsv((string) $this->client->getResponse()->getContent()));
-
-        $this->client->request('GET', '/api/admin/loan-offers/export?q=gamma', server: $this->authHeaders($adminToken));
-        self::assertResponseIsSuccessful();
-        $searched = $this->parseCsv((string) $this->client->getResponse()->getContent());
-        self::assertCount(2, $searched);
-        self::assertSame('gamma-auto', $searched[1][2]);
-
-        $this->client->request('GET', '/api/admin/loan-offers/export?type=BOGUS', server: $this->authHeaders($adminToken));
-        self::assertResponseStatusCodeSame(422);
-        self::assertArrayHasKey('type', $this->decode()['errors']);
-
-        $this->client->request('GET', '/api/admin/loan-offers/export?active=maybe', server: $this->authHeaders($adminToken));
-        self::assertResponseStatusCodeSame(422);
-        self::assertArrayHasKey('active', $this->decode()['errors']);
+        // The rotated password works and the old one no longer does.
+        $this->json('POST', '/api/auth/login', [
+            'email' => 'manager@bank.local',
+            'password' => 'Password123!',
+        ], null, $this->nextIp());
+        self::assertResponseStatusCodeSame(401);
     }
 
     private function createUser(
@@ -469,30 +442,6 @@ final class AdminApiTest extends WebTestCase
         self::assertInstanceOf(AppUser::class, $user);
 
         return $user;
-    }
-
-    private function createOffer(string $name, string $slug, string $type, bool $active): void
-    {
-        $offer = new LoanOffer();
-        $offer->setName($name);
-        $offer->setSlug($slug);
-        $offer->setType($type);
-        $offer->setAnnualInterestRate('7.50');
-        $offer->setMinAmount('5000.00');
-        $offer->setMaxAmount('200000.00');
-        $offer->setMinTermMonths(6);
-        $offer->setMaxTermMonths(60);
-        $offer->setProcessingFeeRate('1.00');
-        $offer->setProcessingFeeFixed('0.00');
-        $offer->setMinMonthlyIncome('4000.00');
-        $offer->setMaxDebtToIncomeRatio('40.00');
-        $offer->setMinCreditScore(600);
-        $offer->setMinAge(21);
-        $offer->setEmploymentRequired(true);
-        $offer->setCollateralRequired(false);
-        $offer->setIsActive($active);
-        $this->em->persist($offer);
-        $this->em->flush();
     }
 
     private function login(string $email, string $password = 'Password123!'): string
@@ -547,22 +496,4 @@ final class AdminApiTest extends WebTestCase
         return $data;
     }
 
-    /**
-     * @return list<list<string>>
-     */
-    private function parseCsv(string $content): array
-    {
-        self::assertStringStartsWith("\xEF\xBB\xBF", $content);
-        $stream = fopen('php://temp', 'r+');
-        self::assertIsResource($stream);
-        fwrite($stream, substr($content, 3));
-        rewind($stream);
-        $rows = [];
-        while (false !== ($row = fgetcsv($stream, 0, ',', '"', ''))) {
-            $rows[] = array_map(static fn (?string $cell): string => (string) $cell, $row);
-        }
-        fclose($stream);
-
-        return $rows;
-    }
 }

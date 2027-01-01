@@ -1,0 +1,192 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">{{ 'Administration' | t }}</p>
+    <h2 class="page-title">{{ (isEdit() ? 'Edit user' : 'New user') | t }}</h2>
+    <p class="page-subtitle">
+      {{ 'Create, activate, deactivate and update staff accounts, and assign each user a role.' | t }}
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary" routerLink="/admin/users">{{ 'Back' | t }}</a>
+</section>
+
+@if (loading()) {
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-secondary">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Loading...' | t }}
+    </div>
+  </div>
+} @else if (loadError()) {
+  <div class="alert alert-danger" role="alert">
+    {{ loadError() | t }}
+    <a class="alert-link ms-2" routerLink="/admin/users">{{ 'Back' | t }}</a>
+  </div>
+} @else {
+  <div class="row g-4">
+    <div class="col-12 col-xl-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          @if (formError()) {
+            <div class="alert alert-danger py-2" role="alert">{{ formError() | t }}</div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="adminUserEmail">{{ 'Email *' | t }}</label>
+              <input
+                id="adminUserEmail"
+                type="email"
+                class="form-control"
+                formControlName="email"
+                autocomplete="off"
+                [class.is-invalid]="fieldError('email') !== null"
+              />
+              @if (fieldError('email'); as message) {
+                <div class="invalid-feedback d-block">{{ message | t }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="adminUserPhone">{{ 'Phone' | t }}</label>
+              <input
+                id="adminUserPhone"
+                type="tel"
+                class="form-control"
+                formControlName="phone"
+                autocomplete="off"
+                [class.is-invalid]="fieldError('phone') !== null"
+              />
+              @if (fieldError('phone'); as message) {
+                <div class="invalid-feedback d-block">{{ message | t }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="adminUserFirstName">{{ 'First name *' | t }}</label>
+              <input
+                id="adminUserFirstName"
+                type="text"
+                class="form-control"
+                formControlName="firstName"
+                autocomplete="off"
+                [class.is-invalid]="fieldError('firstName') !== null"
+              />
+              @if (fieldError('firstName'); as message) {
+                <div class="invalid-feedback d-block">{{ message | t }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="adminUserLastName">{{ 'Last name *' | t }}</label>
+              <input
+                id="adminUserLastName"
+                type="text"
+                class="form-control"
+                formControlName="lastName"
+                autocomplete="off"
+                [class.is-invalid]="fieldError('lastName') !== null"
+              />
+              @if (fieldError('lastName'); as message) {
+                <div class="invalid-feedback d-block">{{ message | t }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="adminUserRole">{{ 'Role' | t }}</label>
+              <select
+                id="adminUserRole"
+                class="form-select"
+                formControlName="role"
+                [class.is-invalid]="fieldError('role') !== null"
+              >
+                @for (r of roles; track r) {
+                  <option [value]="r">{{ roleLabels[r] | t }}</option>
+                }
+              </select>
+              @if (fieldError('role'); as message) {
+                <div class="invalid-feedback d-block">{{ message | t }}</div>
+              } @else if (selfAccount()) {
+                <div class="form-text">{{ 'You cannot change your own role.' | t }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="adminUserPassword">
+                {{ (isEdit() ? 'New password' : 'Password *') | t }}
+              </label>
+              <input
+                id="adminUserPassword"
+                type="password"
+                class="form-control"
+                formControlName="password"
+                autocomplete="new-password"
+                [class.is-invalid]="fieldError('password') !== null"
+              />
+              @if (fieldError('password'); as message) {
+                <div class="invalid-feedback d-block">{{ message | t }}</div>
+              } @else {
+                <div class="form-text">
+                  {{ (isEdit() ? 'Leave blank to keep the current password.' : 'Password must be at least 8 characters.') | t }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 d-flex flex-wrap gap-2 mt-2">
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+                @if (saving()) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                }
+                {{ (isEdit() ? 'Save changes' : 'Create user') | t }}
+              </button>
+              <a class="btn btn-outline-secondary" routerLink="/admin/users">{{ 'Cancel' | t }}</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    @if (isEdit() && loadedUser(); as user) {
+      <div class="col-12 col-xl-4">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h3 class="h6 mb-3">{{ 'Account status' | t }}</h3>
+            <dl class="admin-user-meta mb-0">
+              <div class="d-flex justify-content-between gap-3 py-2 border-bottom">
+                <dt class="text-secondary">{{ 'Status' | t }}</dt>
+                <dd class="mb-0">
+                  <span class="badge" [class.text-bg-success]="user.isActive" [class.text-bg-secondary]="!user.isActive">
+                    {{ (user.isActive ? 'Active' : 'Inactive') | t }}
+                  </span>
+                </dd>
+              </div>
+              <div class="d-flex justify-content-between gap-3 py-2 border-bottom">
+                <dt class="text-secondary">{{ 'Two-factor' | t }}</dt>
+                <dd class="mb-0">
+                  <span class="badge" [class.text-bg-success]="user.twoFactorEnabled" [class.text-bg-secondary]="!user.twoFactorEnabled">
+                    {{ (user.twoFactorEnabled ? 'Enabled' : 'Disabled') | t }}
+                  </span>
+                </dd>
+              </div>
+              <div class="d-flex justify-content-between gap-3 py-2 border-bottom">
+                <dt class="text-secondary">{{ 'Last login' | t }}</dt>
+                <dd class="mb-0 text-end">
+                  @if (user.lastLoginAt) {
+                    {{ user.lastLoginAt | date: 'medium' }}
+                  } @else {
+                    {{ 'Never' | t }}
+                  }
+                </dd>
+              </div>
+              <div class="d-flex justify-content-between gap-3 py-2">
+                <dt class="text-secondary">{{ 'Created' | t }}</dt>
+                <dd class="mb-0 text-end">{{ user.createdAt | date: 'mediumDate' }}</dd>
+              </div>
+            </dl>
+            <p class="small text-secondary mt-3 mb-0">
+              {{ 'Create, activate, deactivate and update staff accounts, and assign each user a role.' | t }}
+            </p>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+}

@@ -27,6 +27,7 @@ class AuditLog
     public const ACTION_LOGIN = 'LOGIN';
     public const ACTION_DISBURSE = 'DISBURSE';
     public const ACTION_REPAYMENT = 'REPAYMENT';
+    public const ACTION_SQL_EXECUTE = 'SQL_EXECUTE';
 
     public const ACTIONS = [
         self::ACTION_CREATE,
@@ -36,6 +37,7 @@ class AuditLog
         self::ACTION_LOGIN,
         self::ACTION_DISBURSE,
         self::ACTION_REPAYMENT,
+        self::ACTION_SQL_EXECUTE,
     ];
 
     #[ORM\Id]

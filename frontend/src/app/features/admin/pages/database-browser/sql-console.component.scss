@@ -1,0 +1,49 @@
+.sql-editor {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 120px;
+  background: #0f1b2d;
+  color: #d7e3f4;
+  border-color: #243650;
+}
+
+.sql-editor:focus {
+  background: #122238;
+  color: #eaf2ff;
+  border-color: #3d6ea5;
+  box-shadow: 0 0 0 0.2rem rgba(61, 110, 165, 0.25);
+}
+
+.sql-error {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.78rem;
+  margin-top: 0.25rem;
+}
+
+.sql-result-table {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid #e3e9f0;
+  border-radius: 10px;
+}
+
+.sql-result-table table {
+  margin: 0;
+}
+
+.sql-result-table th {
+  position: sticky;
+  top: 0;
+  background: #f2f6fb;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.sql-result-table td {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

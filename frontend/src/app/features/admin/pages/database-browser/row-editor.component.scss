@@ -1,0 +1,150 @@
+.db-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1070;
+  background: rgba(15, 27, 45, 0.5);
+}
+
+.db-modal {
+  position: fixed;
+  z-index: 1080;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(900px, calc(100vw - 2rem));
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 1.5rem 4rem rgba(10, 25, 45, 0.35);
+}
+
+.db-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 0.8rem;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.db-modal-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.db-modal-table {
+  margin-left: 0.35rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 6px;
+  background: #e7eff8;
+  color: #1d4e89;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.78rem;
+}
+
+.db-modal-body {
+  padding: 1rem 1.25rem 1.1rem;
+  overflow-y: auto;
+}
+
+.db-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+.db-field {
+  min-width: 0;
+}
+
+.db-field:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+.db-field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #33475b;
+}
+
+.db-field-name {
+  font-family: var(--bs-font-monospace);
+}
+
+.db-field-type {
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+
+.db-field-textarea {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.76rem;
+}
+
+.db-field-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  margin-top: 0.25rem;
+}
+
+.db-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1d4e89;
+  font-size: 0.7rem;
+}
+
+.db-tool-btn:hover {
+  color: #143a68;
+  text-decoration: underline;
+}
+
+.db-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid #eef2f7;
+  background: #f8fafc;
+}
+
+@media (max-width: 767.98px) {
+  .db-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .db-modal {
+    width: calc(100vw - 1rem);
+    max-height: 92vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-table-item,
+  .db-tool-btn {
+    transition: none;
+  }
+}
+
+:host-context([dir='rtl']) .db-field-label,
+:host-context([dir='rtl']) .db-modal-footer {
+  text-align: right;
+}
+
+:host-context([dir='rtl']) .db-modal-footer {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+}

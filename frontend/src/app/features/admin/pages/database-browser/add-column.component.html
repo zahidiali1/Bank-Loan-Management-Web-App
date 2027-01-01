@@ -1,0 +1,91 @@
+<div class="db-modal-backdrop" (click)="cancelled.emit()"></div>
+<div class="db-modal db-modal-sm" role="dialog" aria-modal="true" [attr.aria-label]="'Add column' | t">
+  <div class="db-modal-header">
+    <div>
+      <h3 class="db-modal-title mb-0">{{ 'Add column' | t }}</h3>
+      <p class="small text-secondary mb-0 mt-1">
+        {{ 'Add column to {table}' | t: { table: table().name } }}
+      </p>
+    </div>
+    <button type="button" class="btn-close" [attr.aria-label]="'Close' | t" (click)="cancelled.emit()"></button>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger py-2 mx-3 mt-3 mb-0" role="alert">{{ error() | t }}</div>
+  }
+
+  <form class="db-modal-body" (ngSubmit)="submit()" novalidate>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold" for="newColumnName">{{ 'Column name' | t }} *</label>
+      <input
+        id="newColumnName"
+        class="form-control form-control-sm font-monospace"
+        type="text"
+        placeholder="new_column"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+        name="columnName"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-semibold" for="newColumnType">{{ 'Data type' | t }}</label>
+      <select
+        id="newColumnType"
+        class="form-select form-select-sm"
+        [ngModel]="type()"
+        (ngModelChange)="type.set($event)"
+        name="columnType"
+      >
+        @for (opt of typeOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-check form-switch mb-3">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        role="switch"
+        id="newColumnNullable"
+        [checked]="nullable()"
+        (change)="nullable.set($any($event.target).checked)"
+      />
+      <label class="form-check-label small" for="newColumnNullable">{{ 'Nullable' | t }}</label>
+    </div>
+
+    <div class="mb-1">
+      <label class="form-label small fw-semibold" for="newColumnDefault">
+        {{ 'Default value' | t }}
+        @if (!nullable()) {
+          <span class="text-danger">*</span>
+        } @else {
+          <span class="text-secondary fw-normal">({{ 'Optional' | t }})</span>
+        }
+      </label>
+      <input
+        id="newColumnDefault"
+        class="form-control form-control-sm font-monospace"
+        type="text"
+        [ngModel]="defaultValue()"
+        (ngModelChange)="defaultValue.set($event)"
+        name="columnDefault"
+        autocomplete="off"
+        [placeholder]="nullable() ? 'NULL' : '0 / text / true'"
+      />
+      <div class="form-text">{{ 'For text columns the value is stored as a string; for numbers and booleans use a plain value.' | t }}</div>
+    </div>
+
+    <div class="db-modal-footer">
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        {{ 'Add column' | t }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,126 @@
+<div class="db-modal-backdrop" (click)="cancelled.emit()"></div>
+<div class="db-modal" role="dialog" aria-modal="true" [attr.aria-label]="(isCreate() ? 'Add row' : 'Edit row') | t">
+  <div class="db-modal-header">
+    <div>
+      <h3 class="db-modal-title mb-0">
+        {{ (isCreate() ? 'Add row' : 'Edit row') | t }}
+        <span class="db-modal-table">{{ table().name }}</span>
+      </h3>
+      <p class="small text-secondary mb-0 mt-1">{{ 'Columns match the live database table exactly.' | t }}</p>
+    </div>
+    <button type="button" class="btn-close" [attr.aria-label]="'Close' | t" (click)="cancelled.emit()"></button>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger py-2 mx-3 mt-3 mb-0" role="alert">{{ error() | t }}</div>
+  }
+
+  <form class="db-modal-body" (ngSubmit)="save()" novalidate>
+    <div class="db-fields">
+      @for (col of table().columns; track col.name) {
+        <div class="db-field" [class.db-field-pk]="col.primaryKey">
+          <label class="db-field-label" [for]="'col-' + col.name">
+            <span class="db-field-name">{{ col.name }}</span>
+            <span class="badge text-bg-light border db-field-type">{{ col.dbType }}</span>
+            @if (col.primaryKey) {
+              <span class="badge text-bg-primary">PK</span>
+            }
+            @if (isRequired(col)) {
+              <span class="text-danger" aria-hidden="true">*</span>
+            }
+            @if (modes()[col.name] === 'null') {
+              <span class="badge text-bg-secondary">NULL</span>
+            }
+            @if (modes()[col.name] === 'default') {
+              <span class="badge text-bg-info">{{ 'Database default' | t }}</span>
+            }
+          </label>
+
+          @if (col.category === 'boolean') {
+            <select
+              [id]="'col-' + col.name"
+              class="form-select form-select-sm"
+              [ngModel]="effectiveValue(col)"
+              (ngModelChange)="onValue(col, $event)"
+              [name]="col.name"
+            >
+              @if (allowDefault(col)) {
+                <option value="__default__">{{ 'Database default' | t }}</option>
+              }
+              @if (col.nullable) {
+                <option value="__null__">NULL</option>
+              }
+              <option value="true">true</option>
+              <option value="false">false</option>
+            </select>
+          } @else if (col.category === 'text' || col.category === 'json') {
+            <textarea
+              [id]="'col-' + col.name"
+              class="form-control form-control-sm db-field-textarea"
+              rows="3"
+              [ngModel]="texts()[col.name]"
+              (ngModelChange)="onValue(col, $event)"
+              [name]="col.name"
+              [disabled]="modes()[col.name] !== 'value' || (col.primaryKey && !isCreate())"
+              [placeholder]="col.category === 'json' ? '{ &quot;key&quot;: &quot;value&quot; }' : ''"
+            ></textarea>
+          } @else {
+            <input
+              [id]="'col-' + col.name"
+              class="form-control form-control-sm"
+              [type]="inputType(col)"
+              [step]="col.category === 'decimal' ? '0.01' : (col.category === 'integer' ? '1' : null)"
+              [ngModel]="texts()[col.name]"
+              (ngModelChange)="onValue(col, $event)"
+              [name]="col.name"
+              [disabled]="modes()[col.name] !== 'value' || (col.primaryKey && !isCreate())"
+            />
+          }
+
+          <div class="db-field-tools">
+            @if (col.nullable && modes()[col.name] !== 'null') {
+              <button type="button" class="db-tool-btn" (click)="setMode(col, 'null')">
+                <i class="bi bi-dash-circle" aria-hidden="true"></i> NULL
+              </button>
+            }
+            @if (col.nullable && modes()[col.name] === 'null') {
+              <button type="button" class="db-tool-btn" (click)="setMode(col, 'value')">
+                <i class="bi bi-pencil" aria-hidden="true"></i> {{ 'Set value' | t }}
+              </button>
+            }
+            @if (allowDefault(col) && modes()[col.name] !== 'default') {
+              <button type="button" class="db-tool-btn" (click)="setMode(col, 'default')">
+                <i class="bi bi-database-check" aria-hidden="true"></i> {{ 'Database default' | t }}
+              </button>
+            }
+            @if (allowDefault(col) && modes()[col.name] === 'default') {
+              <button type="button" class="db-tool-btn" (click)="setMode(col, 'value')">
+                <i class="bi bi-pencil" aria-hidden="true"></i> {{ 'Set value' | t }}
+              </button>
+            }
+            @if (col.primaryKey && isCreate() && (col.category === 'uuid' || col.category === 'binary')) {
+              <button type="button" class="db-tool-btn" (click)="generateUuid(col)">
+                <i class="bi bi-magic" aria-hidden="true"></i> {{ 'Generate UUID' | t }}
+              </button>
+            }
+            @if (col.category === 'datetime' || col.category === 'date') {
+              <button type="button" class="db-tool-btn" (click)="fillNow(col)">
+                <i class="bi bi-clock" aria-hidden="true"></i> {{ (col.category === 'date' ? 'Today' : 'Now') | t }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="db-modal-footer">
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        {{ (isCreate() ? 'Create row' : 'Save changes') | t }}
+      </button>
+    </div>
+  </form>
+</div>

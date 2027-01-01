@@ -1,0 +1,161 @@
+.db-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.db-sidebar {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+
+.db-table-list {
+  max-height: 58vh;
+  overflow-y: auto;
+}
+
+.db-table-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #33475b;
+  font-size: 0.82rem;
+  text-align: left;
+  transition: background-color var(--app-motion-base, 0.18s) ease, color var(--app-motion-base, 0.18s) ease;
+}
+
+.db-table-item:hover {
+  background: #eef4fb;
+}
+
+.db-table-item.active {
+  background: #1d4e89;
+  color: #fff;
+}
+
+.db-table-item.active .db-table-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border-color: transparent;
+}
+
+.db-table-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.74rem;
+}
+
+.db-table-count {
+  flex: 0 0 auto;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.db-main {
+  min-width: 0;
+}
+
+.db-grid-wrap {
+  max-height: 64vh;
+  overflow: auto;
+  border: 1px solid #e6ecf3;
+  border-radius: 10px;
+}
+
+.db-grid {
+  margin: 0;
+}
+
+.db-grid thead th {
+  position: sticky;
+  top: 0;
+  background: #f4f7fb;
+  z-index: 2;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.db-grid .db-actions-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 72px;
+  background: #fff;
+}
+
+.db-grid thead th.db-actions-col {
+  z-index: 3;
+  background: #f4f7fb;
+}
+
+.db-grid tbody tr:hover td.db-actions-col {
+  background: #f6f9fd;
+}
+
+.db-cell {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.db-cell-null {
+  color: #9aa8b6;
+  font-style: italic;
+}
+
+.db-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-weight: 600;
+}
+
+.db-sort-btn:hover {
+  color: #1d4e89;
+}
+
+@media (max-width: 991.98px) {
+  .db-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .db-sidebar {
+    position: static;
+    max-height: none;
+  }
+
+  .db-table-list {
+    max-height: 220px;
+  }
+}
+
+:host-context([dir='rtl']) .db-table-item {
+  text-align: right;
+}
+
+:host-context([dir='rtl']) .db-grid .db-actions-col {
+  left: auto;
+  right: 0;
+}
+
+:host-context([dir='rtl']) .db-sort-btn .bi {
+  margin-left: 0;
+  margin-right: 0.25rem;
+}

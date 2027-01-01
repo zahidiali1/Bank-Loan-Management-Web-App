@@ -1,0 +1,254 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">{{ 'Administration' | t }}</p>
+    <h2 class="page-title">{{ 'Loan data management' | t }}</h2>
+    <p class="page-subtitle">
+      {{ 'Browse and edit every table from the live database — the same tables and columns shown in pgAdmin — using buttons, or run SQL directly.' | t }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" routerLink="/reports">
+      <i class="bi bi-graph-up-arrow me-1" aria-hidden="true"></i>{{ 'Reports' | t }}
+    </a>
+    <a class="btn btn-outline-secondary" routerLink="/admin">{{ 'Back' | t }}</a>
+  </div>
+</section>
+
+<app-sql-console class="d-block mb-4" (changed)="onDatabaseChanged()"></app-sql-console>
+
+@if (tablesError()) {
+  <div class="alert alert-danger" role="alert">
+    {{ tablesError() | t }}
+    <button type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="loadTables()">{{ 'Retry' | t }}</button>
+  </div>
+}
+
+<div class="db-layout">
+  <aside class="card border-0 shadow-sm db-sidebar">
+    <div class="card-body p-3">
+      <button type="button" class="btn btn-sm btn-primary w-100 mb-3" (click)="addTableOpen.set(true)">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'Add table' | t }}
+      </button>
+      <label class="form-label small text-secondary mb-1" for="dbTableSearch">{{ 'Tables' | t }}</label>
+      <input
+        id="dbTableSearch"
+        class="form-control form-control-sm mb-2"
+        type="search"
+        [placeholder]="'Search tables...' | t"
+        [ngModel]="tableQuery()"
+        (ngModelChange)="tableQuery.set($event)"
+      />
+      @if (tablesLoading() && tables().length === 0) {
+        <p class="small text-secondary mb-0">
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'Loading...' | t }}
+        </p>
+      }
+      <ul class="db-table-list list-unstyled mb-0">
+        @for (table of filteredTables(); track table.name) {
+          <li>
+            <button
+              type="button"
+              class="db-table-item"
+              [class.active]="table.name === selectedName()"
+              (click)="selectTable(table.name)"
+            >
+              <span class="db-table-name">
+                <i class="bi bi-table me-1" aria-hidden="true"></i>{{ table.name }}
+              </span>
+              <span class="badge text-bg-light border db-table-count">{{ table.rowCount }}</span>
+            </button>
+          </li>
+        } @empty {
+          @if (!tablesLoading()) {
+            <li class="small text-secondary px-1 py-2">{{ 'No tables found.' | t }}</li>
+          }
+        }
+      </ul>
+    </div>
+  </aside>
+
+  <section class="card border-0 shadow-sm db-main">
+    @if (!selectedName()) {
+      <div class="card-body text-center text-secondary py-5">
+        <i class="bi bi-database fs-1 d-block mb-3" aria-hidden="true"></i>
+        <h3 class="h6">{{ 'Select a table' | t }}</h3>
+        <p class="mb-0">{{ 'Choose a table from the list to browse its records.' | t }}</p>
+      </div>
+    } @else {
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="min-w-0">
+            <h3 class="h6 mb-0 font-monospace">{{ selectedName() }}</h3>
+            <span class="small text-secondary">
+              {{ total() }} {{ 'row(s)' | t }} · {{ detail()?.columns?.length ?? 0 }} {{ 'columns' | t }}
+            </span>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadRows()" [disabled]="rowsLoading()">
+              <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ 'Refresh' | t }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="exportCsv()" [disabled]="exporting()">
+              @if (exporting()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>
+              }
+              {{ 'Export CSV' | t }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addColumnOpen.set(true)">
+              <i class="bi bi-columns-gap me-1" aria-hidden="true"></i>{{ 'Add column' | t }}
+            </button>
+            <button type="button" class="btn btn-sm btn-primary" (click)="openCreate()">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'Add row' | t }}
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3 align-items-end">
+          <div class="col-12 col-md-7">
+            <label class="form-label small text-secondary mb-1" for="dbRowSearch">{{ 'Search' | t }}</label>
+            <input
+              id="dbRowSearch"
+              class="form-control form-control-sm"
+              type="search"
+              [placeholder]="'Search all columns...' | t"
+              [ngModel]="q()"
+              (ngModelChange)="q.set($event)"
+              (keyup.enter)="applySearch()"
+            />
+          </div>
+          <div class="col-auto">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="applySearch()">
+              <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'Search' | t }}
+            </button>
+          </div>
+        </div>
+
+        @if (rowsError()) {
+          <div class="alert alert-danger py-2" role="alert">
+            {{ rowsError() | t }}
+            <button type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="loadRows()">{{ 'Retry' | t }}</button>
+          </div>
+        }
+
+        @if (rowsLoading() && rows().length === 0) {
+          <p class="text-secondary mb-0">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Loading...' | t }}
+          </p>
+        }
+
+        <div class="table-responsive db-grid-wrap">
+          <table class="table table-sm table-hover align-middle db-grid mb-0">
+            <thead>
+              <tr>
+                <th class="db-actions-col">{{ 'Actions' | t }}</th>
+                @for (col of detail()?.columns ?? []; track col.name) {
+                  <th>
+                    <button type="button" class="db-sort-btn" (click)="toggleSort(col.name)">
+                      <span class="font-monospace">{{ col.name }}</span>
+                      <i class="bi ms-1" [class]="sortIcon(col.name)" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track rowKey(row)) {
+                <tr>
+                  <td class="db-actions-col">
+                    @if (canEditRows()) {
+                      <div class="d-flex gap-1">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-primary py-0 px-1"
+                          [title]="'Edit row' | t"
+                          (click)="openEdit(row)"
+                        >
+                          <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger py-0 px-1"
+                          [title]="'Delete' | t"
+                          [disabled]="isBusy(row)"
+                          (click)="deleteRow(row)"
+                        >
+                          @if (isBusy(row)) {
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                          } @else {
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                          }
+                        </button>
+                      </div>
+                    } @else {
+                      <span class="small text-secondary" [title]="'This table has no primary key, so rows cannot be edited or deleted.' | t">—</span>
+                    }
+                  </td>
+                  @for (col of detail()?.columns ?? []; track col.name) {
+                    <td
+                      class="db-cell"
+                      [class.db-cell-null]="row[col.name] === null || row[col.name] === undefined"
+                      [title]="cellText(row[col.name])"
+                    >
+                      @if (row[col.name] === null || row[col.name] === undefined) {
+                        NULL
+                      } @else {
+                        {{ cellText(row[col.name]) }}
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                @if (!rowsLoading()) {
+                  <tr>
+                    <td [attr.colspan]="(detail()?.columns?.length ?? 0) + 1" class="text-secondary text-center py-5">
+                      <i class="bi bi-inbox fs-2 d-block mb-2" aria-hidden="true"></i>
+                      {{ 'No records in this table.' | t }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (pages() > 1) {
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+            <span class="small text-secondary">
+              {{ 'Page' | t }} {{ page() }} / {{ pages() }} · {{ total() }} {{ 'result(s)' | t }}
+            </span>
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn btn-outline-secondary" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+                {{ 'Previous' | t }}
+              </button>
+              <button type="button" class="btn btn-outline-secondary" [disabled]="page() >= pages()" (click)="goToPage(page() + 1)">
+                {{ 'Next' | t }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+@if (editorTable(); as table) {
+  <app-row-editor
+    [table]="table"
+    [row]="editingRow()"
+    (saved)="onRowSaved()"
+    (cancelled)="closeEditor()"
+  />
+}
+
+@if (addTableOpen()) {
+  <app-add-table (created)="onTableCreated($event)" (cancelled)="addTableOpen.set(false)" />
+}
+
+@if (addColumnOpen() && detail(); as table) {
+  <app-add-column
+    [table]="table"
+    (added)="onColumnAdded()"
+    (cancelled)="addColumnOpen.set(false)"
+  />
+}

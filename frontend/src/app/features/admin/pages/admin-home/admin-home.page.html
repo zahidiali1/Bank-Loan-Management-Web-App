@@ -3,7 +3,7 @@
     <p class="eyebrow">{{ 'Administration' | t }}</p>
     <h2 class="page-title">{{ 'Admin workspace' | t }}</h2>
     <p class="page-subtitle">
-      {{ 'Admin-only area for managing access to the platform and maintaining the loan database. Each tool below gets its own screen once it is built.' | t }}
+      {{ 'Admin-only area for managing staff access and maintaining the loan database.' | t }}
     </p>
   </div>
 </section>
@@ -26,12 +26,10 @@
           </div>
           <h3 class="admin-tool-title">{{ tool.title | t }}</h3>
           <p class="admin-tool-description">{{ tool.description | t }}</p>
-          @if (tool.route) {
-            <a class="btn btn-sm btn-outline-primary admin-tool-link mt-3 align-self-start" [routerLink]="tool.route">
-              <span>{{ 'Open audit log' | t }}</span>
-              <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-            </a>
-          }
+          <a class="btn btn-sm btn-outline-primary admin-tool-link mt-3 align-self-start" [routerLink]="tool.route">
+            <span>{{ tool.actionLabel | t }}</span>
+            <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+          </a>
         </div>
       </article>
     </div>

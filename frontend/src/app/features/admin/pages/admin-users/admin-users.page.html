@@ -1,0 +1,222 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">{{ 'Administration' | t }}</p>
+    <h2 class="page-title">{{ 'User accounts & roles' | t }}</h2>
+    <p class="page-subtitle">
+      {{ 'Create, activate, deactivate and update staff accounts, and assign each user a role.' | t }}
+    </p>
+  </div>
+  <a class="btn btn-primary" routerLink="/admin/users/new">
+    <i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'New user' | t }}
+  </a>
+</section>
+
+@if (error()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+    <span>{{ error() | t }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">{{ 'Retry' | t }}</button>
+  </div>
+}
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <div class="row g-2 mb-3 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small text-secondary mb-1" for="adminUserSearch">{{ 'Search' | t }}</label>
+        <input
+          id="adminUserSearch"
+          class="form-control"
+          type="search"
+          [placeholder]="'Search name, email or phone...' | t"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-secondary mb-1" for="adminUserRole">{{ 'Role' | t }}</label>
+        <select
+          id="adminUserRole"
+          class="form-select"
+          [ngModel]="role()"
+          (ngModelChange)="role.set($event); applyFilters()"
+        >
+          <option value="">{{ 'All roles' | t }}</option>
+          @for (r of roles; track r) {
+            <option [value]="r">{{ roleLabels[r] | t }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-secondary mb-1" for="adminUserStatus">{{ 'Status' | t }}</label>
+        <select
+          id="adminUserStatus"
+          class="form-select"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event); applyFilters()"
+        >
+          <option value="">{{ 'All statuses' | t }}</option>
+          <option value="active">{{ 'Active' | t }}</option>
+          <option value="inactive">{{ 'Inactive' | t }}</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary flex-grow-1" (click)="applyFilters()">
+          <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'Search' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-light border flex-grow-1"
+          (click)="resetFilters()"
+          [title]="'Reset filters' | t"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    @if (loading() && users().length === 0) {
+      <p class="text-secondary mb-0">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Loading...' | t }}
+      </p>
+    }
+
+    <div class="table-responsive">
+      <table class="table align-middle admin-users-table">
+        <thead>
+          <tr>
+            <th>{{ 'User' | t }}</th>
+            <th>{{ 'Role' | t }}</th>
+            <th>{{ 'Status' | t }}</th>
+            <th>{{ 'Two-factor' | t }}</th>
+            <th>{{ 'Last login' | t }}</th>
+            <th>{{ 'Created' | t }}</th>
+            <th class="text-end">{{ 'Actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr [class.table-secondary]="!u.isActive">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="admin-user-avatar" aria-hidden="true">
+                    {{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="fw-semibold text-truncate">
+                      {{ u.fullName }}
+                      @if (isSelf(u)) {
+                        <span class="badge text-bg-light border ms-1">{{ 'You' | t }}</span>
+                      }
+                    </div>
+                    <div class="small text-secondary text-truncate">{{ u.email }}</div>
+                    @if (u.phone) {
+                      <div class="small text-secondary text-truncate">{{ u.phone }}</div>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge text-bg-light border">{{ roleLabels[u.role] | t }}</span></td>
+              <td>
+                <span class="badge" [class.text-bg-success]="u.isActive" [class.text-bg-secondary]="!u.isActive">
+                  {{ (u.isActive ? 'Active' : 'Inactive') | t }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" [class.text-bg-success]="u.twoFactorEnabled" [class.text-bg-secondary]="!u.twoFactorEnabled">
+                  {{ (u.twoFactorEnabled ? 'Enabled' : 'Disabled') | t }}
+                </span>
+              </td>
+              <td class="small text-secondary text-nowrap">
+                @if (u.lastLoginAt) {
+                  {{ u.lastLoginAt | date: 'medium' }}
+                } @else {
+                  {{ 'Never' | t }}
+                }
+              </td>
+              <td class="small text-secondary text-nowrap">{{ u.createdAt | date: 'mediumDate' }}</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a
+                    class="btn btn-sm btn-outline-primary"
+                    [routerLink]="['/admin/users', u.id, 'edit']"
+                    [attr.aria-label]="'Edit user' | t"
+                  >
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                    <span class="d-none d-xl-inline ms-1">{{ 'Edit' | t }}</span>
+                  </a>
+                  @if (u.isActive) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="busyId() === u.id || isSelf(u)"
+                      [title]="isSelf(u) ? ('You cannot deactivate your own account.' | t) : ('Deactivate' | t)"
+                      (click)="deactivate(u)"
+                    >
+                      @if (busyId() === u.id) {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                      } @else {
+                        <i class="bi bi-person-dash" aria-hidden="true"></i>
+                        <span class="d-none d-xl-inline ms-1">{{ 'Deactivate' | t }}</span>
+                      }
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success"
+                      [disabled]="busyId() === u.id"
+                      [title]="'Activate' | t"
+                      (click)="activate(u)"
+                    >
+                      @if (busyId() === u.id) {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                      } @else {
+                        <i class="bi bi-person-check" aria-hidden="true"></i>
+                        <span class="d-none d-xl-inline ms-1">{{ 'Activate' | t }}</span>
+                      }
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading()) {
+              <tr>
+                <td colspan="7" class="text-secondary text-center py-5">
+                  <i class="bi bi-people fs-2 d-block mb-2" aria-hidden="true"></i>
+                  {{ 'No users found.' | t }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (pages() > 1) {
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+        <span class="small text-secondary">
+          {{ 'Page' | t }} {{ page() }} / {{ pages() }} &middot; {{ total() }} {{ 'result(s)' | t }}
+        </span>
+        <div class="btn-group btn-group-sm">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="page() <= 1"
+            (click)="goToPage(page() - 1)"
+          >
+            {{ 'Previous' | t }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="page() >= pages()"
+            (click)="goToPage(page() + 1)"
+          >
+            {{ 'Next' | t }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

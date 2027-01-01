@@ -1,0 +1,60 @@
+.db-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1070;
+  background: rgba(15, 27, 45, 0.5);
+}
+
+.db-modal {
+  position: fixed;
+  z-index: 1080;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 2rem));
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 1.5rem 4rem rgba(10, 25, 45, 0.35);
+}
+
+.db-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 0.8rem;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.db-modal-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #16324f;
+}
+
+.db-modal-body {
+  padding: 1rem 1.25rem 1.25rem;
+  overflow-y: auto;
+}
+
+.db-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+:host-context([dir='rtl']) .db-modal-footer {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

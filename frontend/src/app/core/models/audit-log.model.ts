@@ -52,6 +52,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN: 'Signed in',
   DISBURSE: 'Disbursed',
   REPAYMENT: 'Repayment recorded',
+  SQL_EXECUTE: 'SQL executed',
 };
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {
@@ -63,6 +64,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   LoanApplication: 'Loan application',
   LoanOffer: 'Loan offer',
   Repayment: 'Repayment',
+  SqlConsole: 'SQL console',
 };
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
@@ -188,6 +190,7 @@ export function auditActionTone(action: string): AuditTone {
     case 'DELETE':
       return 'danger';
     case 'STATUS_CHANGE':
+    case 'SQL_EXECUTE':
       return 'warning';
     case 'UPDATE':
       return 'info';
@@ -214,6 +217,8 @@ export function auditActionIcon(action: string): string {
       return 'bi-bank';
     case 'REPAYMENT':
       return 'bi-cash-coin';
+    case 'SQL_EXECUTE':
+      return 'bi-terminal';
     default:
       return 'bi-shield-check';
   }

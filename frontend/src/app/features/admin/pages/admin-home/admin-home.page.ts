@@ -8,7 +8,8 @@ interface AdminTool {
   icon: string;
   status: string;
   statusClass: string;
-  route?: string;
+  route: string;
+  actionLabel: string;
 }
 
 @Component({
@@ -24,16 +25,20 @@ export class AdminHomePage {
       description:
         'Create, activate, deactivate and update staff accounts, and assign each user a role.',
       icon: 'bi-person-gear',
-      status: 'Not built yet',
-      statusClass: 'text-bg-secondary',
+      status: 'Available',
+      statusClass: 'text-bg-success',
+      route: '/admin/users',
+      actionLabel: 'Open user accounts',
     },
     {
       title: 'Loan data management',
       description:
-        'Button-driven workspace to add, edit, archive and export loan database records without SQL or hardcoded data.',
+        'Browse and edit every live database table with buttons, export records as CSV, or run SQL directly — the same data as pgAdmin.',
       icon: 'bi-database-gear',
-      status: 'Planned for the final phase',
-      statusClass: 'text-bg-info',
+      status: 'Available',
+      statusClass: 'text-bg-success',
+      route: '/admin/data',
+      actionLabel: 'Open loan data',
     },
     {
       title: 'Audit log',
@@ -43,6 +48,7 @@ export class AdminHomePage {
       status: 'Available',
       statusClass: 'text-bg-success',
       route: '/audit-log',
+      actionLabel: 'Open audit log',
     },
   ];
 }

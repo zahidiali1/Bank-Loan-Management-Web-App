@@ -196,6 +196,45 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/pages/admin-home/admin-home.page').then((m) => m.AdminHomePage),
         title: 'Administration',
       },
+      {
+        path: 'admin/users',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Admin] },
+        loadComponent: () =>
+          import('./features/admin/pages/admin-users/admin-users.page').then((m) => m.AdminUsersPage),
+        title: 'User accounts & roles',
+      },
+      {
+        path: 'admin/users/new',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Admin] },
+        loadComponent: () =>
+          import('./features/admin/pages/admin-user-form/admin-user-form.page').then((m) => m.AdminUserFormPage),
+        title: 'New user',
+      },
+      {
+        path: 'admin/users/:id/edit',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Admin] },
+        loadComponent: () =>
+          import('./features/admin/pages/admin-user-form/admin-user-form.page').then((m) => m.AdminUserFormPage),
+        title: 'Edit user',
+      },
+      {
+        path: 'admin/data',
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Admin] },
+        loadComponent: () =>
+          import('./features/admin/pages/database-browser/database-browser.page').then(
+            (m) => m.DatabaseBrowserPage,
+          ),
+        title: 'Loan data management',
+      },
+      {
+        path: 'admin/database',
+        redirectTo: 'admin/data',
+        pathMatch: 'full',
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },

@@ -1,0 +1,93 @@
+<section class="card border-0 shadow-sm sql-console" aria-labelledby="sqlConsoleHeading">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h3 id="sqlConsoleHeading" class="h6 mb-0">
+        <i class="bi bi-terminal me-1" aria-hidden="true"></i>{{ 'SQL console' | t }}
+      </h3>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clear()" [disabled]="running()">
+          <i class="bi bi-eraser me-1" aria-hidden="true"></i>{{ 'Clear' | t }}
+        </button>
+        <button type="button" class="btn btn-sm btn-dark" (click)="run()" [disabled]="running() || !sql().trim()">
+          @if (running()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-play-fill me-1" aria-hidden="true"></i>
+          }
+          {{ 'Run SQL' | t }}
+        </button>
+      </div>
+    </div>
+
+    <p class="small text-secondary mb-2">
+      <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+      {{ 'SQL changes run immediately against the live database.' | t }}
+    </p>
+
+    <textarea
+      class="form-control sql-editor font-monospace"
+      rows="5"
+      spellcheck="false"
+      placeholder="SELECT * FROM app_user LIMIT 20;"
+      [ngModel]="sql()"
+      (ngModelChange)="sql.set($event)"
+      (keydown.control.enter)="run()"
+      (keydown.meta.enter)="run()"
+      aria-label="SQL"
+    ></textarea>
+    <div class="form-text">{{ 'Press Ctrl+Enter to run.' | t }}</div>
+
+    @if (error()) {
+      <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+        <div class="fw-semibold">{{ 'SQL execution failed.' | t }}</div>
+        <pre class="sql-error mb-0">{{ error() }}</pre>
+      </div>
+    }
+
+    @if (result(); as res) {
+      <div class="sql-result mt-3">
+        @if (res.kind === 'statement') {
+          <div class="alert alert-success py-2 mb-0">
+            <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+            {{ 'SQL executed. {count} row(s) affected.' | t: { count: res.affectedRows ?? 0 } }}
+          </div>
+        } @else {
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="small text-secondary">
+              {{ 'Query returned {count} rows.' | t: { count: res.rows.length } }}
+              @if (res.truncated) {
+                {{ 'Preview is limited to the first 500 rows.' | t }}
+              }
+            </span>
+          </div>
+          @if (res.columns.length > 0) {
+            <div class="table-responsive sql-result-table">
+              <table class="table table-sm table-bordered align-middle mb-0">
+                <thead>
+                  <tr>
+                    @for (col of res.columns; track col) {
+                      <th class="font-monospace">{{ col }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of res.rows; track $index) {
+                    <tr>
+                      @for (col of res.columns; track col) {
+                        <td class="font-monospace small">{{ cell(row[col]) }}</td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr><td [attr.colspan]="res.columns.length" class="text-secondary text-center py-3">{{ 'No rows returned.' | t }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="alert alert-light border py-2 mb-0 small text-secondary">{{ 'No rows returned.' | t }}</div>
+          }
+        }
+      </div>
+    }
+  </div>
+</section>
